@@ -1,5 +1,5 @@
 import Ico from '../components/Ico';
-import { CalendarCheck, Hand, IdCard, MessageSquare, Phone, Wrench } from 'lucide-react';
+import { CalendarCheck, IdCard, MessageSquare, Phone, Wrench } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../cloud/supabase';
@@ -55,7 +55,7 @@ export default function CustomerPortal() {
         </div>
       </header>
 
-      <h1 className="portal-hi">Hi {p.customer.firstName || 'there'} <Ico n={Hand} /></h1>
+      <h1 className="portal-hi">Hi {p.customer.firstName || 'there'}</h1>
       <p className="muted" style={{ marginTop: 0 }}>Your cars, service history and invoices with {b.name}.</p>
 
       <div className="portal-actions">

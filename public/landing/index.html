@@ -472,7 +472,7 @@
     }).then(function (r) { return r.ok ? r.json() : null; }).then(function (name) {
       if (typeof name !== 'string' || !name) return;
       var b = document.getElementById('ref-banner');
-      b.textContent = '🎁 ' + name + ' sent you – your first paid month of Spannr is free.';
+      b.textContent = name + ' sent you – your first paid month of Spannr is free.';
       b.classList.add('on');
     }).catch(function () {});
   })();
