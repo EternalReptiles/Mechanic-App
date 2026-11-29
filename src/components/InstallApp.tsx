@@ -1,3 +1,5 @@
+import { Download, Laptop, Smartphone } from 'lucide-react';
+import Ico from './Ico';
 import { useEffect, useState } from 'react';
 import { isNative } from '../native';
 
@@ -69,14 +71,14 @@ export default function InstallApp({ compact = false }: { compact?: boolean }) {
     <div className={compact ? 'install-app compact' : 'install-app card'}>
       {!compact && (
         <>
-          <h2 style={{ marginTop: 0 }}>{isPhone ? '📱 Add Spannr to your home screen' : '💻 Install Spannr on this computer'}</h2>
+          <h2 style={{ marginTop: 0 }}>{isPhone ? <><Ico n={Smartphone} />Add Spannr to your home screen</> : <><Ico n={Laptop} />Install Spannr on this computer</>}</h2>
           <p className="small muted" style={{ marginTop: 0 }}>
             {isPhone ? 'Opens full-screen from an icon, like an app – no browser bar. Updates itself automatically.' : 'Opens in its own window from your desktop, dock or Start menu – no browser tabs. Updates itself automatically.'}
           </p>
         </>
       )}
       <div className="row" style={{ gap: 6 }}>
-        <button className={`btn grow ${compact ? 'small' : 'primary'}`} onClick={() => void install()}>⬇ Install Spannr</button>
+        <button className={`btn grow ${compact ? 'small' : 'primary'}`} onClick={() => void install()}><Ico n={Download} />Install Spannr</button>
         <button className="btn ghost small install-hide" title="Already installed – hide this" aria-label="Hide – already installed"
           onClick={() => { remember(); force((n) => n + 1); }}>✕</button>
       </div>

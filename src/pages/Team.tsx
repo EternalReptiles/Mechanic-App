@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { MessageSquare, Pencil } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useCloud, type Role } from '../cloud/CloudProvider';
 import { supabase } from '../cloud/supabase';
@@ -78,7 +80,7 @@ export default function Team() {
                 if (error) setErr(error.message);
                 void load();
                 void refreshTeam();
-              }}>✏️ Change name</button>
+              }}><Ico n={Pencil} />Change name</button>
             )}
           </div>
           {isAdmin && m.role !== 'owner' && m.user_id !== userId && (
@@ -112,7 +114,7 @@ export default function Team() {
                 <div className="muted small">{i.name ? `${i.email} · ` : ''}{ROLE_LABEL[i.role]}</div>
               </div>
               <div className="row">
-                <a className="btn" href={`sms:?&body=${encodeURIComponent(shareText(i.email))}`}>💬 Text</a>
+                <a className="btn" href={`sms:?&body=${encodeURIComponent(shareText(i.email))}`}><Ico n={MessageSquare} />Text</a>
                 <button className="icon-btn danger" aria-label={`Cancel invite for ${i.email}`} onClick={async () => {
                   await supabase.from('invites').delete().eq('business_id', businessId).eq('email', i.email);
                   void load();
@@ -137,7 +139,7 @@ export default function Team() {
           {justInvited && (
             <div className="banner">
               <span>Added {justInvited}. Send them the sign-up link:</span>
-              <a className="btn primary" href={`sms:?&body=${encodeURIComponent(shareText(justInvited))}`}>💬 Text link</a>
+              <a className="btn primary" href={`sms:?&body=${encodeURIComponent(shareText(justInvited))}`}><Ico n={MessageSquare} />Text link</a>
             </div>
           )}
         </>

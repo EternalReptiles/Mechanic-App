@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { CalendarCheck, Hand, IdCard, MessageSquare, Phone, Wrench } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../cloud/supabase';
@@ -49,17 +51,17 @@ export default function CustomerPortal() {
       <header className="portal-head">
         {b.logo ? <img src={b.logo} alt={b.name} className="portal-logo" /> : <strong className="portal-name">{b.name}</strong>}
         <div className="portal-contact">
-          {b.phone && <a href={`tel:${b.phone.replace(/\s/g, '')}`}>📞 {b.phone}</a>}
+          {b.phone && <a href={`tel:${b.phone.replace(/\s/g, '')}`}><Ico n={Phone} />{b.phone}</a>}
         </div>
       </header>
 
-      <h1 className="portal-hi">Hi {p.customer.firstName || 'there'} 👋</h1>
+      <h1 className="portal-hi">Hi {p.customer.firstName || 'there'} <Ico n={Hand} /></h1>
       <p className="muted" style={{ marginTop: 0 }}>Your cars, service history and invoices with {b.name}.</p>
 
       <div className="portal-actions">
-        {b.bookingUrl && <a className="portal-btn primary" href={b.bookingUrl}>📅 Book a service</a>}
-        {b.phone && <a className={`portal-btn${b.bookingUrl ? '' : ' primary'}`} href={`tel:${b.phone.replace(/\s/g, '')}`}>📞 Call to book</a>}
-        {b.phone && <a className="portal-btn" href={`sms:${b.phone.replace(/\s/g, '')}`}>💬 Text us</a>}
+        {b.bookingUrl && <a className="portal-btn primary" href={b.bookingUrl}><Ico n={CalendarCheck} />Book a service</a>}
+        {b.phone && <a className={`portal-btn${b.bookingUrl ? '' : ' primary'}`} href={`tel:${b.phone.replace(/\s/g, '')}`}><Ico n={Phone} />Call to book</a>}
+        {b.phone && <a className="portal-btn" href={`sms:${b.phone.replace(/\s/g, '')}`}><Ico n={MessageSquare} />Text us</a>}
       </div>
 
       {owing.length > 0 && (
@@ -87,11 +89,11 @@ export default function CustomerPortal() {
             </div>
             {v.nextServiceDate && (
               <p className={`portal-due${due !== null && due < 30 ? ' soon' : ''}`}>
-                🔧 Next service {due !== null && due < 0 ? 'was due' : 'due'} <strong>{day(v.nextServiceDate)}</strong>
+                <Ico n={Wrench} />Next service {due !== null && due < 0 ? 'was due' : 'due'} <strong>{day(v.nextServiceDate)}</strong>
                 {v.nextServiceKm && <> or {Number(v.nextServiceKm).toLocaleString('en-AU')} km</>}
               </p>
             )}
-            {v.regoExpiry && <p className="portal-due">🪪 Rego due <strong>{day(v.regoExpiry)}</strong></p>}
+            {v.regoExpiry && <p className="portal-due"><Ico n={IdCard} />Rego due <strong>{day(v.regoExpiry)}</strong></p>}
           </section>
         );
       })}

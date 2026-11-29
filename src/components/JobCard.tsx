@@ -1,3 +1,5 @@
+import Ico from './Ico';
+import { Globe, KeyRound, TriangleAlert, User, Wrench } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { Customer, Job, Vehicle } from '../types';
 import { useCloud } from '../cloud/CloudProvider';
@@ -30,15 +32,17 @@ export default function JobCard({
       </div>
       {job.customerReply && ['scheduled', 'quote', 'in_progress', 'waiting'].includes(job.status) && (
         <div className={`reply-pill ${job.customerReply.answer}`}>
-          {job.customerReply.answer === 'confirmed' ? '✓ Customer confirmed' : '⚠ Customer asked to cancel / change'}
+          {job.customerReply.answer === 'confirmed' ? '✓ Customer confirmed' : <><Ico n={TriangleAlert} />Customer asked to cancel / change</>}
         </div>
       )}
-      {job.bookedOnline && job.status === 'scheduled' && <div className="reply-pill online">🌐 Booked online</div>}
+      {job.bookedOnline && job.status === 'scheduled' && <div className="reply-pill online"><Ico n={Globe} />Booked online</div>}
       {job.title && <div>{job.title}</div>}
       {vehicle && <div className="muted">{vehicleLabel(vehicle)}</div>}
       {(job.location === 'workshop' || tech) && (
         <div className="small muted">
-          {[job.location === 'workshop' && `🔧 Workshop${job.keyTag ? ` · 🔑 ${job.keyTag}` : ''}`, tech && `👤 ${tech}`].filter(Boolean).join(' · ')}
+          {job.location === 'workshop' && <><Ico n={Wrench} />Workshop{job.keyTag && <> · <Ico n={KeyRound} />{job.keyTag}</>}</>}
+          {job.location === 'workshop' && tech && ' · '}
+          {tech && <><Ico n={User} />{tech}</>}
         </div>
       )}
       <div className="row between muted small">

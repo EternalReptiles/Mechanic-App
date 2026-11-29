@@ -1,3 +1,5 @@
+import { Search } from 'lucide-react';
+import Ico from './Ico';
 import { useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
 import { supabase } from '../cloud/supabase';
@@ -54,7 +56,7 @@ export default function RegoLookup({ rego, onRego, onFound }: { rego: string; on
             <select value={state} onChange={(e) => setState(e.target.value)} aria-label="State">
               {STATES.map((s) => <option key={s}>{s}</option>)}
             </select>
-            <button type="button" className="btn" disabled={busy || rego.trim().length < 2} onClick={() => void look()}>{busy ? 'Looking…' : '🔍 Look up'}</button>
+            <button type="button" className="btn" disabled={busy || rego.trim().length < 2} onClick={() => void look()}>{busy ? 'Looking…' : <><Ico n={Search} />Look up</>}</button>
           </>)}
         </div>
       </Field>

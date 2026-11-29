@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { ClipboardList, FolderOpen, Send, Video } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -146,7 +148,7 @@ export default function Compose() {
           <p className="link-box">{link}</p>
           <SendMessage customer={customer} jobId={job.id} text={text} onSent={delivered}
             subject={`Your ${vehicleLabel(vehicle) || 'vehicle'} – video & quote from ${settings.businessName}`} />
-          <button className="btn ghost small" style={{ marginTop: 8 }} onClick={() => navigator.clipboard?.writeText(link).then(() => { delivered(); alert('Link copied'); })}>📋 Copy link</button>
+          <button className="btn ghost small" style={{ marginTop: 8 }} onClick={() => navigator.clipboard?.writeText(link).then(() => { delivered(); alert('Link copied'); })}><Ico n={ClipboardList} />Copy link</button>
           <p className="muted small">You'll see when they open it and when they sign, on the job's Inspection tab.</p>
         </div>
         <Link className="btn block" to={`/jobs/${job.id}?tab=inspection`}>Back to job</Link>
@@ -177,9 +179,9 @@ export default function Compose() {
           </>
         ) : (
           <div className="row wrap">
-            <button className="btn primary grow big" onClick={() => setRecording(true)}>🎥 Record</button>
+            <button className="btn primary grow big" onClick={() => setRecording(true)}><Ico n={Video} />Record</button>
             <label className="btn grow big">
-              📁 Choose a video
+              <Ico n={FolderOpen} />Choose a video
               <input type="file" accept="video/*" hidden onChange={(e) => { chooseFile(e.target.files?.[0]); e.target.value = ''; }} />
             </label>
           </div>
@@ -215,7 +217,7 @@ export default function Compose() {
             ))}
             <div className="row wrap between">
               <div className="row">
-                <button className="btn small" onClick={() => setPickingFor(i.id)}>📋 Price list</button>
+                <button className="btn small" onClick={() => setPickingFor(i.id)}><Ico n={ClipboardList} />Price list</button>
                 <button className="btn small" onClick={() => setItem(i.id, { lines: [...i.lines, { type: 'part', description: i.title || 'Parts & labour', qty: 1, unitPrice: 0 }] })}>+ Price</button>
               </div>
               <strong>{money(i.total)}{settings.gstRegistered ? ' inc GST' : ''}</strong>
@@ -246,7 +248,7 @@ export default function Compose() {
 
       {err && <p className="error">{err}</p>}
       <button className="btn primary block big" disabled={!!sending} onClick={send}>
-        {sending || '📤 Send to customer'}
+        {sending || <><Ico n={Send} />Send to customer</>}
       </button>
     </div>
   );

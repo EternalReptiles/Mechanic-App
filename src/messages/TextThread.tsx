@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { MessageSquare, Sparkles } from 'lucide-react';
 import { textsFor } from '../smsParts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
@@ -66,14 +68,14 @@ export default function TextThread({ customer, jobId = '' }: { customer?: Custom
   if (!open)
     return (
       <button className="card thread-closed" onClick={() => setOpen(true)}>
-        <span>💬 <strong>Texts with {first}</strong>{items?.length ? <span className="muted"> · {items.length}</span> : null}</span>
+        <span><Ico n={MessageSquare} /><strong>Texts with {first}</strong>{items?.length ? <span className="muted"> · {items.length}</span> : null}</span>
         <span className="small muted thread-last">{last ? last.body : 'Send a text from Spannr'}</span>
       </button>
     );
 
   return (
     <section className="card text-thread">
-      <div className="row between"><h2 style={{ margin: 0 }}>💬 Texts with {first}</h2><button className="link small" onClick={() => setOpen(false)}>Hide</button></div>
+      <div className="row between"><h2 style={{ margin: 0 }}><Ico n={MessageSquare} />Texts with {first}</h2><button className="link small" onClick={() => setOpen(false)}>Hide</button></div>
       <div className="thread">
         {items === null ? <p className="muted small">Loading…</p> : !items.length ? (
           <p className="muted small">No texts yet. Messages you send from Spannr – and their replies – show here.</p>
@@ -102,7 +104,7 @@ export default function TextThread({ customer, jobId = '' }: { customer?: Custom
             const r = await aiAssist<{ reply: string }>('reply', businessId, { thread, hint: text, customerName: first, businessName, job: '' });
             setText(r.reply);
           } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
-        }}>✨ {text.trim() ? 'Write it for me (using your words as instructions)' : 'Draft a reply'}</button>
+        }}><Ico n={Sparkles} />{text.trim() ? 'Write it for me (using your words as instructions)' : 'Draft a reply'}</button>
       )}
       {err && <p className="error">{err}</p>}
     </section>

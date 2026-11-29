@@ -1,3 +1,5 @@
+import { Truck, Wrench } from 'lucide-react';
+import Ico from '../components/Ico';
 import { clearReferral, pendingReferral, ReferralBanner } from '../pages/Refer';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -428,9 +430,9 @@ function NoBusiness({ email, error, onCreated, onRetry }: { email: string; error
           <span>How do you work?</span>
           <div className="choice">
             {([
-              ['mobile', '🚐 Mobile', 'I go to the customer'],
-              ['workshop', '🔧 Workshop', 'Customers bring the car to me'],
-              ['both', '🚐🔧 Both', 'Workshop and mobile jobs'],
+              ['mobile', <><Ico n={Truck} />Mobile</>, 'I go to the customer'],
+              ['workshop', <><Ico n={Wrench} />Workshop</>, 'Customers bring the car to me'],
+              ['both', <><Ico n={Truck} /><Ico n={Wrench} />Both</>, 'Workshop and mobile jobs'],
             ] as const).map(([v, label, help]) => (
               <button type="button" key={v} className={type === v ? 'on' : ''} onClick={() => setType(v)}>
                 <strong>{label}</strong>

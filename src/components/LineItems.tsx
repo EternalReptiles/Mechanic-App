@@ -1,3 +1,5 @@
+import Ico from './Ico';
+import { ClipboardList, Wrench } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from '../db';
@@ -76,12 +78,12 @@ export default function LineItems({
             </label>
             <span className="line-total">{money(i.qty * i.unitPrice)}</span>
             <button className={`icon-btn${i.repair !== undefined ? ' on' : ''}`} aria-label="Group as a repair" title="Group as a repair (for customer approval)"
-              onClick={() => set(i.id, { repair: i.repair === undefined ? '' : undefined })}>🔧</button>
+              onClick={() => set(i.id, { repair: i.repair === undefined ? '' : undefined })}><Ico n={Wrench} /></button>
             <button className="icon-btn danger" aria-label="Remove line"
               onClick={() => onChange(items.filter((x) => x.id !== i.id))}>✕</button>
           </div>
           {i.repair !== undefined && <label className="repair-tag">
-            <span>🔧 Repair</span>
+            <span><Ico n={Wrench} />Repair</span>
             <input list="repair-names" placeholder="e.g. Front brakes (groups lines for customer approval)" value={i.repair ?? ''}
               onChange={(e) => set(i.id, { repair: e.target.value })} />
           </label>}
@@ -99,14 +101,14 @@ export default function LineItems({
         />
       )}
       <div className="row wrap add-lines">
-        <button className="btn primary" onClick={() => setPicking(true)}>📋 Price list</button>
+        <button className="btn primary" onClick={() => setPicking(true)}><Ico n={ClipboardList} />Price list</button>
         <button className="btn" onClick={() => add('labour')}>+ Labour</button>
         {stock.length > 0 && (
           <select className="stock-pick" value="" aria-label="Add a part from stock" onChange={(e) => {
             const p = stock.find((x) => x.id === e.target.value);
             if (p) onChange([...items, { id: uid(), type: 'part', description: [p.name, p.partNumber && `(${p.partNumber})`].filter(Boolean).join(' '), qty: 1, unitPrice: p.price, stockId: p.id }]);
           }}>
-            <option value="">📦 From stock…</option>
+            <option value="">From stock…</option>
             {stock.map((p) => <option key={p.id} value={p.id}>{p.name} – {p.onHand} on hand – ${p.price.toFixed(2)}</option>)}
           </select>
         )}

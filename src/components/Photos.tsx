@@ -1,3 +1,5 @@
+import { Camera } from 'lucide-react';
+import Ico from './Ico';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { supabase } from '../cloud/supabase';
@@ -59,7 +61,7 @@ export default function Photos({ jobId }: { jobId: string }) {
         {photos.map((p) => <Thumb key={p.id} photo={p} />)}
       </div>
       <label className="btn">
-        {busy ? 'Saving…' : '📷 Add photos'}
+        {busy ? 'Saving…' : <><Ico n={Camera} />Add photos</>}
         <input type="file" accept="image/*" capture="environment" multiple hidden
           onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
       </label>

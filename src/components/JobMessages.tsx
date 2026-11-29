@@ -1,3 +1,5 @@
+import { Mail, MessageSquare } from 'lucide-react';
+import Ico from './Ico';
 import { useEffect, useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
 import { supabase } from '../cloud/supabase';
@@ -16,8 +18,8 @@ interface Msg {
 }
 
 const STATUS: Record<Msg['status'], string> = {
-  queued: '⏳ Waiting to send',
-  sending: '⏳ Sending',
+  queued: 'Waiting to send',
+  sending: 'Sending',
   sent: '✓ Sent',
   failed: '✕ Failed',
   skipped: '– Not sent',
@@ -43,7 +45,7 @@ export default function JobMessages({ jobId }: { jobId: string }) {
       <span className="small muted">Automatic messages</span>
       {list.map((m) => (
         <div key={m.id} className={`msg-row ${m.status}`}>
-          <span>{m.channel === 'sms' ? '💬' : '✉'} {m.kind === 'confirmation' ? 'Booking confirmation' : m.kind === 'receipt' ? 'Payment receipt' : 'Reminder'}</span>
+          <span>{m.channel === 'sms' ? <Ico n={MessageSquare} /> : <Ico n={Mail} />}{m.kind === 'confirmation' ? 'Booking confirmation' : m.kind === 'receipt' ? 'Payment receipt' : 'Reminder'}</span>
           <span className="small">
             {STATUS[m.status]} {fmtDateTime(m.sent_at || m.created_at)}
             {m.error && <span className="muted"> – {m.error}</span>}

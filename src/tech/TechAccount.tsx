@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { CircleHelp, Timer } from 'lucide-react';
 import { useCloud } from '../cloud/CloudProvider';
 import SyncBadge from '../cloud/SyncBadge';
 import { Link } from 'react-router-dom';
@@ -16,8 +18,8 @@ export default function TechAccount() {
         </p>
         <SyncBadge detailed />
         <div className="row wrap" style={{ marginTop: 12 }}>
-          <Link className="btn" to="/timesheets">⏱ My hours</Link>
-          <Link className="btn" to="/settings/help">❓ Help</Link>
+          <Link className="btn" to="/timesheets"><Ico n={Timer} />My hours</Link>
+          <Link className="btn" to="/settings/help"><Ico n={CircleHelp} />Help</Link>
           {isTechPreview() ? (
             <button className="btn primary" onClick={exitTechPreview}>Exit technician preview</button>
           ) : (

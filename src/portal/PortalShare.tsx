@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { ClipboardList, Link2 } from 'lucide-react';
 import { useState } from 'react';
 import { QuickText } from '../components/SendMessage';
 import { useSettings } from '../hooks';
@@ -26,7 +28,7 @@ export default function PortalShare({ customer, onChange }: { customer: Customer
 
   return (
     <>
-      <button className="btn" onClick={start}>🔗 Customer page</button>
+      <button className="btn" onClick={start}><Ico n={Link2} />Customer page</button>
       {open && url && (
         <div className="card portal-share">
           <p className="small" style={{ marginTop: 0 }}>
@@ -34,10 +36,10 @@ export default function PortalShare({ customer, onChange }: { customer: Customer
           </p>
           <div className="row wrap">
             {customer.phone && (
-              <QuickText customer={customer} jobId={`customer:${customer.id}`} label="💬 Text it"
+              <QuickText customer={customer} jobId={`customer:${customer.id}`} label="Text it"
                 text={`Hi ${firstName(customer.name)}, here's your page with ${settings.businessName} – your car's service history, invoices and next service: ${url}`} />
             )}
-            <button className="btn" onClick={() => void navigator.clipboard?.writeText(url).then(() => setCopied(true))}>{copied ? '✓ Copied' : '📋 Copy link'}</button>
+            <button className="btn" onClick={() => void navigator.clipboard?.writeText(url).then(() => setCopied(true))}>{copied ? '✓ Copied' : <><Ico n={ClipboardList} />Copy link</>}</button>
             <a className="btn" href={url} target="_blank" rel="noreferrer">Open</a>
             <button className="btn ghost small" onClick={() => {
               if (confirm('Turn off the old link? Anyone with it will no longer see the page. A new link is made next time you share.')) {

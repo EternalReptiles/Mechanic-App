@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { Camera, FileText, Hourglass, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
 import type { LineItem } from '../types';
@@ -71,7 +73,7 @@ export default function ScanInvoice({ gst, onAdd }: { gst: boolean; onAdd: (line
     return (
       <div className="scan-invoice">
         <label className={`btn${busy ? ' disabled' : ''}`}>
-          {busy ? '⏳ Reading the invoice…' : '📷 Scan a parts invoice'}
+          {busy ? <><Ico n={Hourglass} />Reading the invoice…</> : <><Ico n={Camera} />Scan a parts invoice</>}
           <input type="file" accept="image/*" capture="environment" hidden disabled={busy}
             onChange={(e) => { void scan(e.target.files?.[0]); e.target.value = ''; }} />
         </label>
@@ -84,11 +86,11 @@ export default function ScanInvoice({ gst, onAdd }: { gst: boolean; onAdd: (line
   return (
     <div className="scan-invoice card-inset">
       <div className="row between wrap">
-        <strong>📄 {read.supplier || 'Supplier invoice'}{read.invoiceNumber ? ` #${read.invoiceNumber}` : ''}</strong>
+        <strong><Ico n={FileText} />{read.supplier || 'Supplier invoice'}{read.invoiceNumber ? ` #${read.invoiceNumber}` : ''}</strong>
         <label className="small">Markup <input type="number" inputMode="numeric" className="unit-in" value={markup}
           onChange={(e) => applyMarkup(Number(e.target.value) || 0)} /> %</label>
       </div>
-      {read.note && <p className="small muted" style={{ margin: '4px 0' }}>⚠ {read.note}</p>}
+      {read.note && <p className="small muted" style={{ margin: '4px 0' }}><Ico n={TriangleAlert} />{read.note}</p>}
       <div className="scan-rows">
         {rows.map((r, i) => (
           <div key={i} className={`scan-row${r.on ? '' : ' off'}`}>

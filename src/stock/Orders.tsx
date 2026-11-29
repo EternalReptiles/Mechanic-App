@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { ClipboardList } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -105,7 +107,7 @@ export function OrderPage() {
         {o.status === 'draft' && (
           <>
             <button className="btn primary grow" disabled={!o.lines.length} onClick={() => set({ status: 'ordered', orderedAt: new Date().toISOString() })}>Mark as ordered</button>
-            <button className="btn grow" onClick={() => navigator.clipboard?.writeText(text).then(() => alert('Order copied – paste it into an email or text to your supplier.'))}>📋 Copy order</button>
+            <button className="btn grow" onClick={() => navigator.clipboard?.writeText(text).then(() => alert('Order copied – paste it into an email or text to your supplier.'))}><Ico n={ClipboardList} />Copy order</button>
           </>
         )}
         {o.status === 'ordered' && (

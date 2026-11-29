@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { Contact, CreditCard, Gift, Mail, MessageSquare, Users, Wrench } from 'lucide-react';
 import { money } from '../utils';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../cloud/supabase';
@@ -113,25 +115,25 @@ export default function Admin() {
           </div>
           <div className="admin-facts small">
             {r.closed_at ? <span>Closed {d(r.closed_at)} · deleted {d(new Date(new Date(r.closed_at).getTime() + 90 * 86400000).toISOString())}</span>
-              : paying(r) ? <span>{r.cancel_at_period_end ? 'Cancels' : 'Renews'} {d(r.current_period_end)}{r.plan_status === 'past_due' ? ' · ⚠ payment failed' : ''}</span>
+              : paying(r) ? <span>{r.cancel_at_period_end ? 'Cancels' : 'Renews'} {d(r.current_period_end)}{r.plan_status === 'past_due' ? ' · payment failed' : ''}</span>
               : !r.complimentary && <span>Trial {r.effective === 'trial' ? 'ends' : 'ended'} {d(r.trial_ends_at)}</span>}
-            <span>👥 {r.users} users</span>
-            <span>🔧 {r.jobs} jobs</span>
-            <span>🙋 {r.customers} customers</span>
-            <span>💬 {r.sms_used}/{r.sms_allowance} texts{Number(r.sms_cost) ? ` · ${money(Number(r.sms_cost))} ClickSend` : ''}</span>
-            <span>✉ {r.emails_month} emails</span>
-            <span>💳 {r.card_payments === 'active' ? 'Card payments on' : r.card_payments ? `Card payments ${r.card_payments}` : 'No card payments'}</span>
+            <span><Ico n={Users} />{r.users} users</span>
+            <span><Ico n={Wrench} />{r.jobs} jobs</span>
+            <span><Ico n={Contact} />{r.customers} customers</span>
+            <span><Ico n={MessageSquare} />{r.sms_used}/{r.sms_allowance} texts{Number(r.sms_cost) ? ` · ${money(Number(r.sms_cost))} ClickSend` : ''}</span>
+            <span><Ico n={Mail} />{r.emails_month} emails</span>
+            <span><Ico n={CreditCard} />{r.card_payments === 'active' ? 'Card payments on' : r.card_payments ? `Card payments ${r.card_payments}` : 'No card payments'}</span>
             <span>Last active {ago(r.last_activity)}</span>
           </div>
           {!r.closed_at && (
             <div className="row wrap">
               <button className="btn small" onClick={() => void act(() => supabase.rpc('admin_set_complimentary', { bid: r.id, on_: !r.complimentary }))}>
-                {r.complimentary ? 'Remove complimentary' : '🎁 Make complimentary'}
+                {r.complimentary ? 'Remove complimentary' : <><Ico n={Gift} />Make complimentary</>}
               </button>
               {!paying(r) && !r.complimentary && (
                 <button className="btn small" onClick={() => void act(() => supabase.rpc('admin_extend_trial', { bid: r.id, days: 14 }))}>+14 trial days</button>
               )}
-              {r.owner_email && <a className="btn small" href={`mailto:${r.owner_email}?subject=${encodeURIComponent('Spannr')}`}>✉ Email owner</a>}
+              {r.owner_email && <a className="btn small" href={`mailto:${r.owner_email}?subject=${encodeURIComponent('Spannr')}`}><Ico n={Mail} />Email owner</a>}
             </div>
           )}
         </section>

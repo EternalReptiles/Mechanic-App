@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { ClipboardList, Gift, MessageSquare } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
 import { supabase } from '../cloud/supabase';
@@ -23,7 +25,7 @@ export function ReferralBanner() {
     if (code) void supabase.rpc('referral_name', { p_code: code }).then(({ data }) => setName((data as string) ?? ''));
   }, []);
   if (!name) return null;
-  return <p className="banner" style={{ marginBottom: 12 }}>🎁 Referred by <strong>{name}</strong> – your first paid month is free.</p>;
+  return <p className="banner" style={{ marginBottom: 12 }}><Ico n={Gift} />Referred by <strong>{name}</strong> – your first paid month is free.</p>;
 }
 
 /** Settings → Refer a mechanic: give a month, get a month. */
@@ -41,7 +43,7 @@ export default function Refer() {
     <>
       <PageHeader back title="Refer a mechanic" />
       <section className="card refer-hero">
-        <h2 style={{ marginTop: 0 }}>🎁 Give a month, get a month</h2>
+        <h2 style={{ marginTop: 0 }}><Ico n={Gift} />Give a month, get a month</h2>
         <p style={{ marginTop: 0 }}>Know another mechanic who'd like Spannr? Send them your link.</p>
         <ul className="small refer-points">
           <li><strong>They get their first paid month free</strong> after the 30-day trial.</li>
@@ -52,8 +54,8 @@ export default function Refer() {
           <>
             <div className="refer-link">{link}</div>
             <div className="row wrap">
-              <button className="btn primary" onClick={() => void navigator.clipboard?.writeText(link).then(() => setCopied(true))}>{copied ? '✓ Copied' : '📋 Copy link'}</button>
-              <a className="btn" href={`sms:?&body=${encodeURIComponent(msg)}`}>💬 Text it</a>
+              <button className="btn primary" onClick={() => void navigator.clipboard?.writeText(link).then(() => setCopied(true))}>{copied ? '✓ Copied' : <><Ico n={ClipboardList} />Copy link</>}</button>
+              <a className="btn" href={`sms:?&body=${encodeURIComponent(msg)}`}><Ico n={MessageSquare} />Text it</a>
               {typeof navigator.share === 'function' && <button className="btn" onClick={() => void navigator.share({ title: 'Spannr', text: msg }).catch(() => undefined)}>Share…</button>}
             </div>
           </>

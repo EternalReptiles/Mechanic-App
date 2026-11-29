@@ -175,9 +175,9 @@ export default function SettingsPage() {
         <Field label="Address" wide><AddressInput value={s.address} onChange={(address) => setS({ ...s, address })} /></Field>
         <Field label="How you work" wide>
           <select value={s.businessType} onChange={(e) => setS({ ...s, businessType: e.target.value as Settings['businessType'] })}>
-            <option value="mobile">🚐 Mobile – I go to the customer</option>
-            <option value="workshop">🔧 Workshop – customers bring the car in</option>
-            <option value="both">🚐🔧 Both</option>
+            <option value="mobile">Mobile – I go to the customer</option>
+            <option value="workshop">Workshop – customers bring the car in</option>
+            <option value="both">Both</option>
           </select>
         </Field>
         <div className="field wide">

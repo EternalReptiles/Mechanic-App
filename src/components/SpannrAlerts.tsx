@@ -1,3 +1,5 @@
+import Ico from './Ico';
+import { TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { supabase } from '../cloud/supabase';
 
@@ -25,7 +27,7 @@ export default function SpannrAlerts() {
   return (
     <a className="banner attention" href="https://dashboard.clicksend.com/" target="_blank" rel="noreferrer">
       <span>
-        ⚠ <strong>{failed ? `${failed} text${failed > 1 ? 's' : ''} failed – ClickSend is out of credit.` : `ClickSend credit is low: $${(cs.balance ?? 0).toFixed(2)} left.`}</strong>{' '}
+        <Ico n={TriangleAlert} /><strong>{failed ? `${failed} text${failed > 1 ? 's' : ''} failed – ClickSend is out of credit.` : `ClickSend credit is low: $${(cs.balance ?? 0).toFixed(2)} left.`}</strong>{' '}
         Top up so customer texts keep going out (only you see this – it's Spannr's account).
       </span>
       <span>Top up ›</span>

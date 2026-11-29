@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { CircleCheck, ClipboardList, FileText, PenLine, Video } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
 import { supabase } from '../cloud/supabase';
@@ -110,7 +112,7 @@ export default function SendSignoff({ job, customer, vehicle, onSent }: { job: J
   const before = ['quote', 'scheduled'].includes(job.status);
   return (
     <section className="card">
-      <h2>✍ Remote sign-off</h2>
+      <h2><Ico n={PenLine} />Remote sign-off</h2>
       <p className="muted small" style={{ marginTop: 0 }}>
         Send a link so the customer can sign on their own phone. They agree to the amount and your terms &amp; conditions, and you get a
         signed record.
@@ -127,20 +129,20 @@ export default function SendSignoff({ job, customer, vehicle, onSent }: { job: J
           <span className="small muted">Send with the quote:</span>
           {checked.length > 0 ? (
             <label className="check-row"><input type="checkbox" checked={withInspection} onChange={(e) => setWithInspection(e.target.checked)} />
-              📋 Inspection results ({checked.filter((c) => c.result === 'urgent' || c.result === 'attention').length} to look at, {checked.length} checked)</label>
-          ) : <span className="small muted">📋 No inspection done yet – do it on the Inspection tab to include it.</span>}
+              <Ico n={ClipboardList} />Inspection results ({checked.filter((c) => c.result === 'urgent' || c.result === 'attention').length} to look at, {checked.length} checked)</label>
+          ) : <span className="small muted"><Ico n={ClipboardList} />No inspection done yet – do it on the Inspection tab to include it.</span>}
           {video ? (
-            <span className="small">🎥 New video ({fmtMB(video.size)}) <button className="link small" onClick={() => setVideo(null)}>Remove</button></span>
+            <span className="small"><Ico n={Video} />New video ({fmtMB(video.size)}) <button className="link small" onClick={() => setVideo(null)}>Remove</button></span>
           ) : oldVideo ? (
             <label className="check-row"><input type="checkbox" checked={withOldVideo} onChange={(e) => setWithOldVideo(e.target.checked)} />
-              🎥 The video you recorded {fmtDay(dayKey(new Date(oldVideo.at)))}</label>
+              <Ico n={Video} />The video you recorded {fmtDay(dayKey(new Date(oldVideo.at)))}</label>
           ) : null}
-          {!video && <button className="btn small" onClick={() => setRecording(true)}>🎥 {oldVideo ? 'Record a new video' : 'Add a video'}</button>}
+          {!video && <button className="btn small" onClick={() => setRecording(true)}><Ico n={Video} />{oldVideo ? 'Record a new video' : 'Add a video'}</button>}
         </div>
       )}
       <div className="row wrap">
-        <button className={`btn grow wrap-text ${before ? 'primary' : ''}`} disabled={busy} onClick={() => send('quote')}>{busy && video ? 'Uploading video…' : '📄 Send quote to approve'}</button>
-        <button className={`btn grow wrap-text ${!before ? 'primary' : ''}`} disabled={busy} onClick={() => send('completion')}>✅ Send job sign-off</button>
+        <button className={`btn grow wrap-text ${before ? 'primary' : ''}`} disabled={busy} onClick={() => send('quote')}>{busy && video ? 'Uploading video…' : <><Ico n={FileText} />Send quote to approve</>}</button>
+        <button className={`btn grow wrap-text ${!before ? 'primary' : ''}`} disabled={busy} onClick={() => send('completion')}><Ico n={CircleCheck} />Send job sign-off</button>
       </div>
       {err && <p className="error">{err}</p>}
     </section>

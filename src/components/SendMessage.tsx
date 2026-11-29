@@ -1,3 +1,6 @@
+import Ico from './Ico';
+import { Mail, MessageSquare } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { textsFor } from '../smsParts';
 import { useEffect, useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
@@ -72,14 +75,14 @@ export default function SendMessage({ customer, jobId, text, subject, intro, onS
         {customer.phone && (
           sent.sms ? <span className="sent-pill">✓ Texted {sent.sms.replace(/^\+61/, '0')}</span> : (
             <button className="btn primary grow" disabled={!!busy || !canText} onClick={() => send('sms')}>
-              {busy === 'sms' ? 'Sending…' : `💬 Send by text${parts > 1 ? ` (uses ${parts})` : ''}`}
+              {busy === 'sms' ? 'Sending…' : <><Ico n={MessageSquare} />{`Send by text${parts > 1 ? ` (uses ${parts})` : ''}`}</>}
             </button>
           )
         )}
         {customer.email && (
           sent.email ? <span className="sent-pill">✓ Emailed {sent.email}</span> : (
             <button className={`btn grow${customer.phone ? '' : ' primary'}`} disabled={!!busy || !canEmail} onClick={() => send('email')}>
-              {busy === 'email' ? 'Sending…' : '✉ Send by email'}
+              {busy === 'email' ? 'Sending…' : <><Ico n={Mail} />Send by email</>}
             </button>
           )
         )}
@@ -95,8 +98,8 @@ export default function SendMessage({ customer, jobId, text, subject, intro, onS
       </button>
       {own && (
         <div className="row wrap" style={{ marginTop: 6 }}>
-          {customer.phone && <a className="btn small" href={smsUrl(customer.phone, text)} onClick={() => onSent?.()}>💬 My Messages app</a>}
-          {customer.email && <a className="btn small" onClick={() => onSent?.()} href={`mailto:${customer.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`}>✉ My email app</a>}
+          {customer.phone && <a className="btn small" href={smsUrl(customer.phone, text)} onClick={() => onSent?.()}><Ico n={MessageSquare} />My Messages app</a>}
+          {customer.email && <a className="btn small" onClick={() => onSent?.()} href={`mailto:${customer.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`}><Ico n={Mail} />My email app</a>}
         </div>
       )}
     </div>
@@ -104,8 +107,8 @@ export default function SendMessage({ customer, jobId, text, subject, intro, onS
 }
 
 /** One-tap text from Spannr (e.g. "On my way", "Car's ready"). Falls back to the phone's Messages app if it can't send. */
-export function QuickText({ customer, jobId, text, label, className = 'btn', onSent }: {
-  customer: Customer; jobId: string; text: string; label: string; className?: string; onSent?: () => void;
+export function QuickText({ customer, jobId, text, label, className = 'btn', onSent, icon = MessageSquare }: {
+  customer: Customer; jobId: string; text: string; label: string; className?: string; onSent?: () => void; icon?: LucideIcon;
 }) {
   const { businessId } = useCloud();
   const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
@@ -122,7 +125,7 @@ export function QuickText({ customer, jobId, text, label, className = 'btn', onS
   }
   return (
     <button className={className} disabled={state !== 'idle'} onClick={go}>
-      {state === 'busy' ? 'Sending…' : state === 'sent' ? `✓ ${label.replace(/^\S+\s/, '')} sent` : label}
+      {state === 'busy' ? 'Sending…' : state === 'sent' ? `✓ ${label} sent` : <><Ico n={icon} />{label}</>}
     </button>
   );
 }

@@ -1,3 +1,5 @@
+import Ico from './Ico';
+import { Rocket } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -37,7 +39,7 @@ export default function GettingStarted() {
   return (
     <section className="card getting-started">
       <div className="row between">
-        <h2 style={{ margin: 0 }}>🚀 Getting started</h2>
+        <h2 style={{ margin: 0 }}><Ico n={Rocket} />Getting started</h2>
         <span className="small muted">{done} of {steps.length} done</span>
       </div>
       <div className="gs-bar"><span style={{ width: `${(done / steps.length) * 100}%` }} /></div>

@@ -1,3 +1,5 @@
+import Ico from './Ico';
+import { CalendarCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
 import { supabase } from '../cloud/supabase';
@@ -45,7 +47,7 @@ export default function BookingStatus({ job, customer, settings, onBook }: {
   if (!booked) {
     return (
       <div className="wide booking-box">
-        <button className="btn primary block big" disabled={!!missing} onClick={onBook}>📅 Book job</button>
+        <button className="btn primary block big" disabled={!!missing} onClick={onBook}><Ico n={CalendarCheck} />Book job</button>
         <small className="muted">{missing || (confirmOn(settings, can) && customer?.phone
           ? `Saves the booking and texts ${firstName(customer.name)} a confirmation.`
           : 'Saves the booking.')}</small>
@@ -66,8 +68,8 @@ export default function BookingStatus({ job, customer, settings, onBook }: {
   } else if (notes?.some((x) => x.status === 'failed')) {
     text = `✕ Confirmation didn't send: ${notes.find((x) => x.status === 'failed')!.error ?? 'unknown error'}`; tone = 'warn';
   } else if (sync.state === 'offline') text = `No signal – the confirmation to ${who} goes once you're back online.`;
-  else if (quietHours(settings.timezone)) text = `⏳ It's after hours – the confirmation to ${who} goes at 7:30am.`;
-  else text = `⏳ Sending the confirmation to ${who}…`;
+  else if (quietHours(settings.timezone)) text = `It's after hours – the confirmation to ${who} goes at 7:30am.`;
+  else text = `Sending the confirmation to ${who}…`;
 
   return (
     <div className={`wide booking-box booked ${tone}`}>

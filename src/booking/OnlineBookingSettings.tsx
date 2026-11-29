@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { ClipboardList, Eye } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
@@ -94,8 +96,8 @@ export default function OnlineBookingSettings() {
         </Field>
         {link && (
           <div className="row wrap">
-            <a className="btn" href={`/book/${slug}`} target="_blank" rel="noreferrer">👀 Preview</a>
-            <button className="btn" onClick={() => navigator.clipboard?.writeText(link).then(() => setMsg('Link copied.'))}>📋 Copy link</button>
+            <a className="btn" href={`/book/${slug}`} target="_blank" rel="noreferrer"><Ico n={Eye} />Preview</a>
+            <button className="btn" onClick={() => navigator.clipboard?.writeText(link).then(() => setMsg('Link copied.'))}><Ico n={ClipboardList} />Copy link</button>
             {'share' in navigator && <button className="btn" onClick={() => void navigator.share({ title: `Book with ${s.businessName}`, url: link })}>Share</button>}
           </div>
         )}

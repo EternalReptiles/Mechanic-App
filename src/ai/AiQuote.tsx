@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { Lightbulb, Sparkles } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
@@ -57,14 +59,14 @@ export default function AiQuote({ job, vehicle, labourRate, update }: { job: Job
       {!lines ? (
         <div className="row between wrap">
           <span>
-            <strong>✨ Quote from this inspection</strong><br />
+            <strong><Ico n={Sparkles} />Quote from this inspection</strong><br />
             <span className="small muted">{flagged.length} item{flagged.length > 1 ? 's' : ''} flagged – AI suggests the labour and parts.</span>
           </span>
-          <button className="btn ai-btn" disabled={busy} onClick={() => void run()}>{busy ? 'Working it out…' : '✨ Suggest quote'}</button>
+          <button className="btn ai-btn" disabled={busy} onClick={() => void run()}>{busy ? 'Working it out…' : <><Ico n={Sparkles} />Suggest quote</>}</button>
         </div>
       ) : (
         <>
-          <h2>✨ Suggested quote</h2>
+          <h2><Ico n={Sparkles} />Suggested quote</h2>
           {repairs.map((rep) => (
             <div key={rep} className="ai-repair">
               <h3>{rep}</h3>
@@ -79,7 +81,7 @@ export default function AiQuote({ job, vehicle, labourRate, update }: { job: Job
               ))}
             </div>
           ))}
-          {note && <p className="small muted">💡 {note}</p>}
+          {note && <p className="small muted"><Ico n={Lightbulb} />{note}</p>}
           <div className="row wrap">
             <button className="btn primary grow" disabled={!lines.some((l) => l.on)} onClick={add}>Add to job</button>
             <button className="btn ghost" onClick={() => setLines(null)}>Discard</button>

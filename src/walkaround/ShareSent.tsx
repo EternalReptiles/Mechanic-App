@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { ClipboardList } from 'lucide-react';
 import type { Customer } from '../types';
 import SendMessage from '../components/SendMessage';
 import { shareLink } from './model';
@@ -40,7 +42,7 @@ export default function ShareSent({
       <p style={{ marginTop: 0 }}>✓ Ready. Send this link to {customer?.name || 'the customer'}:</p>
       <p className="link-box">{link}</p>
       <SendMessage customer={customer} jobId={jobId} text={text} subject={subject} onSent={delivered} />
-      <button className="btn ghost small" style={{ marginTop: 8 }} onClick={() => navigator.clipboard?.writeText(link).then(() => { delivered(); alert('Link copied'); })}>📋 Copy link</button>
+      <button className="btn ghost small" style={{ marginTop: 8 }} onClick={() => navigator.clipboard?.writeText(link).then(() => { delivered(); alert('Link copied'); })}><Ico n={ClipboardList} />Copy link</button>
       <p className="muted small">You'll see when they open it and when they sign.</p>
       <button className="btn ghost block" onClick={onDone}>{doneLabel}</button>
     </div>

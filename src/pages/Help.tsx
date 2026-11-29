@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { Mail } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../components/ui';
 import { useCloud } from '../cloud/CloudProvider';
@@ -28,7 +30,7 @@ export default function Help() {
         <h2>Talk to us</h2>
         <p className="small" style={{ marginTop: 0 }}>Real people who know workshops. We usually reply the same day.</p>
         <div className="row wrap">
-          <a className="btn primary" href={mail}>✉ Email {SUPPORT_EMAIL}</a>
+          <a className="btn primary" href={mail}><Ico n={Mail} />Email {SUPPORT_EMAIL}</a>
         </div>
       </section>
       <section className="card">

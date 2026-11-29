@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { Camera, Clock, KeyRound, ListChecks, MapPin, MessageSquare, Navigation, Pause, Phone, Play, User, Wrench } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -83,25 +85,25 @@ export default function TechJob() {
         <div><strong>{[vehicle?.year, vehicle?.make, vehicle?.model].filter(Boolean).join(' ') || 'Vehicle not set'}</strong></div>
         {vehicle?.odometer && <div className="small muted">Last odometer: {vehicle.odometer} km</div>}
         <h2 style={{ marginTop: 10 }}>{job.title || 'Job'}</h2>
-        {job.description && <p className="pre" style={{ marginBottom: 6 }}>💬 {job.description}</p>}
+        {job.description && <p className="pre" style={{ marginBottom: 6 }}><Ico n={MessageSquare} />{job.description}</p>}
         <div className="small">
-          🕑 {job.scheduledStart ? fmtDateTime(job.scheduledStart) : 'No time set'}
-          {inWorkshop ? ` · 🔧 Workshop${job.keyTag ? ` · 🔑 Key ${job.keyTag}` : ''}` : address ? ` · 📍 ${address}` : ''}
+          <Ico n={Clock} />{job.scheduledStart ? fmtDateTime(job.scheduledStart) : 'No time set'}
+          {inWorkshop ? <> · <Ico n={Wrench} />Workshop{job.keyTag && <> · <Ico n={KeyRound} />Key {job.keyTag}</>}</> : address ? <> · <Ico n={MapPin} />{address}</> : null}
           {job.promisedAt && ` · Ready by ${fmtDateTime(job.promisedAt)}`}
         </div>
         {customer && (
           <div className="row wrap" style={{ marginTop: 10 }}>
-            <span className="small">👤 {customer.name}</span>
-            {customer.phone && <a className="btn small" href={telUrl(customer.phone)}>📞 Call</a>}
+            <span className="small"><Ico n={User} />{customer.name}</span>
+            {customer.phone && <a className="btn small" href={telUrl(customer.phone)}><Ico n={Phone} />Call</a>}
             {customer.phone && !inWorkshop && job.arrivedAt && job.status === 'in_progress' && Date.now() - new Date(job.arrivedAt).getTime() < 2 * 3600e3 && (
-              <QuickText className="btn small" customer={customer} jobId={job.id} label="💬 I'm here"
+              <QuickText className="btn small" customer={customer} jobId={job.id} label="I'm here"
                 text={`Hi ${firstName(customer.name)}, it's ${memberName(userId) || 'your mechanic'} from ${settings.businessName}. I'm here.`} />
             )}
             {customer.phone && !inWorkshop && !job.arrivedAt && (
-              <QuickText className="btn small" customer={customer} jobId={job.id} label="💬 On my way"
+              <QuickText className="btn small" customer={customer} jobId={job.id} label="On my way"
                 text={`Hi ${firstName(customer.name)}, it's ${memberName(userId) || 'your mechanic'} from ${settings.businessName}. I'm on my way.`} />
             )}
-            {address && !inWorkshop && <a className="btn small" href={mapsUrl(address)} target="_blank" rel="noreferrer">🧭 Navigate</a>}
+            {address && !inWorkshop && <a className="btn small" href={mapsUrl(address)} target="_blank" rel="noreferrer"><Ico n={Navigation} />Navigate</a>}
           </div>
         )}
       </section>
@@ -109,13 +111,13 @@ export default function TechJob() {
 
       {job.status === 'scheduled' && <button className="btn primary block big" onClick={() => void clockOnPatch(job, userId).then((p) => update({
         ...p, status: 'in_progress', ...(!inWorkshop && !job.arrivedAt ? { arrivedAt: new Date().toISOString() } : {}),
-      }))}>{inWorkshop ? '▶ Start job' : '📍 Arrived – start job'}</button>}
-      {job.arrivedAt && <p className="small muted" style={{ margin: '0 0 8px' }}>📍 Arrived {fmtDateTime(job.arrivedAt)}</p>}
-      {job.status === 'waiting' && <button className="btn primary block big" onClick={() => void clockOnPatch(job, userId).then((p) => update({ ...p, status: 'in_progress' }))}>▶ Resume job</button>}
+      }))}>{inWorkshop ? <><Ico n={Play} />Start job</> : <><Ico n={MapPin} />Arrived – start job</>}</button>}
+      {job.arrivedAt && <p className="small muted" style={{ margin: '0 0 8px' }}><Ico n={MapPin} />Arrived {fmtDateTime(job.arrivedAt)}</p>}
+      {job.status === 'waiting' && <button className="btn primary block big" onClick={() => void clockOnPatch(job, userId).then((p) => update({ ...p, status: 'in_progress' }))}><Ico n={Play} />Resume job</button>}
       {!['scheduled', 'waiting'].includes(job.status) && <JobTimer job={job} update={update} />}
 
       <section className="card">
-        <h2>☑ Job checklist</h2>
+        <h2><Ico n={ListChecks} />Job checklist</h2>
         {tasks.length ? (
           <>
             <p className="small muted" style={{ marginTop: 0 }}>{job.tasksTemplate}</p>
@@ -146,7 +148,7 @@ export default function TechJob() {
       </section>
 
       <section className="card">
-        <h2>📷 Photos</h2>
+        <h2><Ico n={Camera} />Photos</h2>
         <Photos jobId={job.id} />
       </section>
 
@@ -170,7 +172,7 @@ export default function TechJob() {
       ) : (
         ['scheduled', 'in_progress', 'waiting'].includes(job.status) && (
           <>
-            {job.status === 'in_progress' && <button className="btn block" onClick={() => update({ status: 'waiting', ...stopAllPatch(job) })}>⏸ On hold – waiting on parts</button>}
+            {job.status === 'in_progress' && <button className="btn block" onClick={() => update({ status: 'waiting', ...stopAllPatch(job) })}><Ico n={Pause} />On hold – waiting on parts</button>}
             <button className="btn primary block big" onClick={finish}>✓ Mark job finished</button>
           </>
         )

@@ -1,3 +1,5 @@
+import Ico from './Ico';
+import { Car, User } from 'lucide-react';
 import RegoLookup from './RegoLookup';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
@@ -136,7 +138,7 @@ export default function CustomerVehiclePicker({
             const c = customers.find((x) => x.id === v.customerId);
             return (
               <button key={v.id} className="picker-hit" onClick={() => { onChange(c, v); setMode('view'); setQ(''); }}>
-                <strong>🚗 {vehicleLabel(v)}</strong>
+                <strong><Ico n={Car} />{vehicleLabel(v)}</strong>
                 <span className="muted small">{c?.name}</span>
               </button>
             );
@@ -147,7 +149,7 @@ export default function CustomerVehiclePicker({
               onChange(c, vs.length === 1 ? vs[0] : undefined);
               setMode('view'); setQ('');
             }}>
-              <strong>👤 {c.name}</strong>
+              <strong><Ico n={User} />{c.name}</strong>
               <span className="muted small">{[c.phone, c.address].filter(Boolean).join(' · ')}</span>
             </button>
           ))}

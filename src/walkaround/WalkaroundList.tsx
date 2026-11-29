@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { ClipboardList, Eye, FilePen, FileText, PenLine, Repeat, Send, Video } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCloud } from '../cloud/CloudProvider';
@@ -69,7 +71,7 @@ export default function ApprovalList({
             {w.responded_at ? (
               w.kind === 'walkaround' ? (
                 <div>
-                  <strong>✍ Signed by {w.signed_name}</strong> – approved {approved.length} of {items.length} ({money(Number(w.approved_total ?? 0))})
+                  <strong><Ico n={PenLine} />Signed by {w.signed_name}</strong> – approved {approved.length} of {items.length} ({money(Number(w.approved_total ?? 0))})
                   <ul className="wa-decisions">
                     {items.map((i) => (
                       <li key={i.id} className={w.decisions?.[i.id]}>{w.decisions?.[i.id] === 'approved' ? '✓' : '✕'} {i.title}</li>
@@ -79,7 +81,7 @@ export default function ApprovalList({
               ) : qo && w.content.repairs && w.content.repairs.length >= 2 ? (
                 <div>
                   <strong>
-                    {qo.outcome === 'declined' ? '✕ Declined' : '✍ Signed'} by {w.signed_name}
+                    {qo.outcome === 'declined' ? '✕ Declined' : <><Ico n={PenLine} />Signed</>} by {w.signed_name}
                   </strong>{' '}
                   – approved {w.content.repairs.filter((r) => qo.items[r.id] === 'approved').length} of {w.content.repairs.length} repairs (
                   {money(Number(w.approved_total ?? 0))})
@@ -97,21 +99,21 @@ export default function ApprovalList({
                 </div>
               ) : (
                 <div>
-                  <strong>✍ Signed by {w.signed_name}</strong> – {w.kind === 'quote' ? 'quote approved' : 'job signed off'} ({money(Number(w.approved_total ?? 0))})
+                  <strong><Ico n={PenLine} />Signed by {w.signed_name}</strong> – {w.kind === 'quote' ? 'quote approved' : 'job signed off'} ({money(Number(w.approved_total ?? 0))})
                   {w.terms_agreed && <div className="small muted">Agreed to terms &amp; conditions</div>}
                 </div>
               )
             ) : (
-              <div>{w.viewed_at ? `👀 Opened ${fmtDateTime(w.viewed_at)} – waiting for signature` : w.delivered_at ? '📨 Sent – not opened yet' : '📝 Link made – not sent to the customer yet'}
-                {w.followed_up_at && w.delivered_at && <span className="small muted"> · 🔁 Follow-up {fmtDateTime(w.followed_up_at)}</span>}</div>
+              <div>{w.viewed_at ? <><Ico n={Eye} />{`Opened ${fmtDateTime(w.viewed_at)} – waiting for signature`}</> : w.delivered_at ? <><Ico n={Send} />Sent – not opened yet</> : <><Ico n={FilePen} />Link made – not sent to the customer yet</>}
+                {w.followed_up_at && w.delivered_at && <span className="small muted"> · <Ico n={Repeat} />Follow-up {fmtDateTime(w.followed_up_at)}</span>}</div>
             )}
             <div className="row wrap">
-              <Link className="btn small" to={`/walkaround/${w.id}`}>📄 Record</Link>
+              <Link className="btn small" to={`/walkaround/${w.id}`}><Ico n={FileText} />Record</Link>
               {!w.responded_at && (
                 <button className="btn small" onClick={() => navigator.clipboard?.writeText(shareLink(w.token)).then(async () => {
                   if (!w.delivered_at) { await supabase.from('walkarounds').update({ delivered_at: new Date().toISOString() }).eq('id', w.id); void load(); }
                   alert('Link copied');
-                })}>📋 Copy link</button>
+                })}><Ico n={ClipboardList} />Copy link</button>
               )}
               {onAddLines && w.responded_at && approved.length > 0 && !applied && (
                 <button className="btn primary small" onClick={() => onAddLines(approved.flatMap((i) => i.lines.map((l) => ({ ...l, id: uid() }))), w.id)}>
@@ -135,11 +137,11 @@ export default function ApprovalList({
 export function WalkaroundSection({ job, onAddLines }: { job: Job; onAddLines: (lines: Job['lineItems'], walkId: string) => void }) {
   return (
     <section className="card">
-      <h2>📹 Video walk-around</h2>
+      <h2><Ico n={Video} />Video walk-around</h2>
       <p className="muted small" style={{ marginTop: 0 }}>
         Film the car, list what it needs with prices, and send it. The customer approves or declines each item and signs.
       </p>
-      <Link className="btn primary block" to={`/jobs/${job.id}/video`}>🎥 New video walk-around</Link>
+      <Link className="btn primary block" to={`/jobs/${job.id}/video`}><Ico n={Video} />New video walk-around</Link>
       <ApprovalList job={job} kinds={['walkaround']} onAddLines={onAddLines} />
     </section>
   );

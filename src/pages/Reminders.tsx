@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { MessageSquare, Phone } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -109,15 +111,15 @@ export default function Reminders() {
             <div className="row wrap">
               {d.sent && (
                 <span className="small muted reminder-sent">
-                  💬 Texted {new Date(d.sent.sentAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}
+                  <Ico n={MessageSquare} />Texted {new Date(d.sent.sentAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}
                   {bookedJob(d) && <> · <Link to={`/jobs/${bookedJob(d)!.id}`}>Booked – job #{bookedJob(d)!.number}</Link></>}
                 </span>
               )}
               {!d.sent && d.customer?.phone && (
-                <QuickText customer={d.customer} jobId={`vehicle:${d.vehicle.id}`} label="💬 Text reminder" text={message(d)} onSent={() => void markSent(d)} />
+                <QuickText customer={d.customer} jobId={`vehicle:${d.vehicle.id}`} label="Text reminder" text={message(d)} onSent={() => void markSent(d)} />
               )}
               {!d.sent && <button className="btn ghost small" onClick={() => void markSent(d)} title="Already contacted them another way">✓ Mark sent</button>}
-              {d.customer?.phone && <a className="btn" href={telUrl(d.customer.phone)}>📞 Call</a>}
+              {d.customer?.phone && <a className="btn" href={telUrl(d.customer.phone)}><Ico n={Phone} />Call</a>}
               {!bookedJob(d) && <button className="btn primary" onClick={() => book(d)}>Book job</button>}
               <button className="btn ghost small reminder-remove" onClick={() => void remove(d)} aria-label="Remove reminder">✕ Remove</button>
             </div>

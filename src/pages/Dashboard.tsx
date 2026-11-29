@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { Bell, MessageSquare, Package, PenLine, Star, TriangleAlert } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router-dom';
 import JobCard from '../components/JobCard';
@@ -104,10 +106,10 @@ export default function Dashboard() {
         <Link to="/settings/billing" className="banner attention">
           <span>
             {plan.effective === 'expired'
-              ? `⭐ Your free trial has ended${platform === 'ios' ? '.' : ' – choose a plan to keep creating jobs.'}`
+              ? <><Ico n={Star} />{`Your free trial has ended${platform === 'ios' ? '.' : ' – choose a plan to keep creating jobs.'}`}</>
               : plan.status === 'past_due'
-                ? "⚠ Your Spannr payment didn't go through – update your card."
-                : `⭐ ${daysLeft(plan.trialEndsAt)} days left in your free trial${platform === 'ios' ? '.' : ' – choose a plan.'}`}
+                ? <><Ico n={TriangleAlert} />Your Spannr payment didn't go through – update your card.</>
+                : <><Ico n={Star} />{`${daysLeft(plan.trialEndsAt)} days left in your free trial${platform === 'ios' ? '.' : ' – choose a plan.'}`}</>}
           </span>
           <span>›</span>
         </Link>
@@ -116,7 +118,7 @@ export default function Dashboard() {
       {responses.length > 0 && (
         <Link to={`/jobs/${responses[0].job_id}?tab=${responses[0].kind === 'walkaround' ? 'inspection' : 'billing'}`} className="banner attention">
           <span>
-            ✍ <strong>{responses.length === 1 ? `${responses[0].signed_name} signed` : `${responses.length} customers signed`}</strong> – tap to see
+            <Ico n={PenLine} /><strong>{responses.length === 1 ? `${responses[0].signed_name} signed` : `${responses.length} customers signed`}</strong> – tap to see
             {responses.length === 1 ? ' their response' : ' the first'}
           </span>
           <span>›</span>
@@ -125,7 +127,7 @@ export default function Dashboard() {
 
       {unreadTexts > 0 && (
         <Link to="/messages" className="banner attention">
-          <span>💬 <strong>{unreadTexts} new {unreadTexts === 1 ? 'text' : 'texts'}</strong> from customers – tap to read and reply</span>
+          <span><Ico n={MessageSquare} /><strong>{unreadTexts} new {unreadTexts === 1 ? 'text' : 'texts'}</strong> from customers – tap to read and reply</span>
           <span>›</span>
         </Link>
       )}
@@ -150,13 +152,13 @@ export default function Dashboard() {
 
       {isAdmin && lowStock > 0 && (
         <Link to="/stock" className="banner attention">
-          <span>📦 <strong>{lowStock}</strong> part{lowStock === 1 ? ' is' : 's are'} low on stock – tap to order</span>
+          <span><Ico n={Package} /><strong>{lowStock}</strong> part{lowStock === 1 ? ' is' : 's are'} low on stock – tap to order</span>
           <span>›</span>
         </Link>
       )}
 
       <Link to="/reminders" className={`banner${remindersDue ? ' attention' : ''}`}>
-        <span>🔔 <strong>{remindersDue}</strong> service / rego reminder{remindersDue === 1 ? '' : 's'} to send (next 30 days)</span>
+        <span><Ico n={Bell} /><strong>{remindersDue}</strong> service / rego reminder{remindersDue === 1 ? '' : 's'} to send (next 30 days)</span>
         <span>›</span>
       </Link>
 

@@ -1,3 +1,5 @@
+import { Download } from 'lucide-react';
+import Ico from '../components/Ico';
 import { jobProfit } from '../profit';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
@@ -149,7 +151,7 @@ export default function Reports() {
           <button className={basis === 'paid' ? 'on' : ''} onClick={() => setBasis('paid')}>Payment date</button>
           <button className={basis === 'invoiced' ? 'on' : ''} onClick={() => setBasis('invoiced')}>Invoice date</button>
         </div>
-        <button className="btn small" style={{ marginLeft: 'auto' }} onClick={download}>⬇ Download ({LABEL[period].toLowerCase()})</button>
+        <button className="btn small" style={{ marginLeft: 'auto' }} onClick={download}><Ico n={Download} />Download ({LABEL[period].toLowerCase()})</button>
       </div>
 
       <div className="stats report-stats">

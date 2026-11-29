@@ -1,3 +1,5 @@
+import Ico from './Ico';
+import { CircleDollarSign } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from '../db';
@@ -24,7 +26,7 @@ export default function JobProfit({ job, update }: { job: Job; update: (p: Parti
   return (
     <div className="job-profit">
       <button type="button" className="link" style={{ padding: 0 }} onClick={() => setOpen((o) => !o)}>
-        💰 Profit {money(p.profit)} <span className="muted small">({margin}% · parts cost {money(p.partsCost)})</span> {open ? '▾' : '▸'}
+        <Ico n={CircleDollarSign} />Profit {money(p.profit)} <span className="muted small">({margin}% · parts cost {money(p.partsCost)})</span> {open ? '▾' : '▸'}
       </button>
       {p.missing > 0 && !open && <div className="small muted">{p.missing} part{p.missing === 1 ? ' has' : 's have'} no cost yet – tap to add.</div>}
       {open && parts.length > 0 && (

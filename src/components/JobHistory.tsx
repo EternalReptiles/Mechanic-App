@@ -1,3 +1,5 @@
+import Ico from './Ico';
+import { History } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -28,7 +30,7 @@ export default function JobHistory({ job, compact = false }: { job: Job; compact
   return (
     <details className="card job-history" open={!compact}>
       <summary>
-        <h2 style={{ display: 'inline', margin: 0 }}>🕘 {job.vehicleId ? 'This car' : 'This customer'}'s history</h2>
+        <h2 style={{ display: 'inline', margin: 0 }}><Ico n={History} />{job.vehicleId ? 'This car' : 'This customer'}'s history</h2>
         <span className="small muted"> · {jobs.length} past job{jobs.length > 1 ? 's' : ''}</span>
       </summary>
       {shown.map((j) => (

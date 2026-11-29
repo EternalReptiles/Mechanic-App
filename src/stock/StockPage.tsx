@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { Receipt } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -56,7 +58,7 @@ export default function StockPage() {
       </div>
 
       <div className="row wrap" style={{ margin: '10px 0' }}>
-        <Link className="btn" to="/orders">🧾 Orders{openOrders.length ? ` (${openOrders.length} open)` : ''}</Link>
+        <Link className="btn" to="/orders"><Ico n={Receipt} />Orders{openOrders.length ? ` (${openOrders.length} open)` : ''}</Link>
         {low.length > 0 && <button className="btn" onClick={() => void orderLow()}>Order low stock</button>}
       </div>
       <input placeholder="Search parts, part numbers, suppliers" value={q} onChange={(e) => setQ(e.target.value)} />

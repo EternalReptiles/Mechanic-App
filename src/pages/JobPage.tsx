@@ -1,8 +1,10 @@
+import Ico from '../components/Ico';
+import { CalendarCheck, Car, CircleCheck, ClipboardList, FileText, Hand, ListChecks, MapPin, Navigation, Pause, PenLine, Phone, Play, Receipt, Timer, TriangleAlert, Truck, Wrench } from 'lucide-react';
 import JobProfit from '../components/JobProfit';
 import ScanInvoice from '../ai/ScanInvoice';
 import AddressInput from '../components/AddressInput';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Checklist from '../components/Checklist';
 import CustomerVehiclePicker from '../components/CustomerVehiclePicker';
@@ -55,12 +57,12 @@ import {
   uid,
 } from '../utils';
 
-const NEXT_STEP: Partial<Record<JobStatus, { label: string; to: JobStatus }>> = {
-  quote: { label: 'Quote accepted → Book it in', to: 'scheduled' },
-  scheduled: { label: '▶ Start job', to: 'in_progress' },
-  in_progress: { label: '✓ Job complete', to: 'completed' },
-  waiting: { label: '▶ Resume job', to: 'in_progress' },
-  completed: { label: '🧾 Create invoice', to: 'invoiced' },
+const NEXT_STEP: Partial<Record<JobStatus, { label: ReactNode; to: JobStatus }>> = {
+  quote: { label: <><Ico n={CalendarCheck} />Quote accepted – book it in</>, to: 'scheduled' },
+  scheduled: { label: <><Ico n={Play} />Start job</>, to: 'in_progress' },
+  in_progress: { label: <><Ico n={CircleCheck} />Job complete</>, to: 'completed' },
+  waiting: { label: <><Ico n={Play} />Resume job</>, to: 'in_progress' },
+  completed: { label: <><Ico n={Receipt} />Create invoice</>, to: 'invoiced' },
 };
 
 const TABS = [
@@ -184,11 +186,11 @@ export default function JobPage() {
             update({ ...p, ...(job.status === 'scheduled' && !inWorkshop && !job.arrivedAt ? { arrivedAt: nowISO() } : {}) });
           })
           : setStatus(next.to)}>
-          {job.status === 'scheduled' && !inWorkshop ? '📍 Arrived – start job' : next.label}
+          {job.status === 'scheduled' && !inWorkshop ? <><Ico n={MapPin} />Arrived – start job</> : next.label}
         </button>
       )}
       {job.status === 'in_progress' && (
-        <button className="btn block" onClick={() => setStatus('waiting')}>⏸ On hold – waiting on parts / approval</button>
+        <button className="btn block" onClick={() => setStatus('waiting')}><Ico n={Pause} />On hold – waiting on parts / approval</button>
       )}
       {(['in_progress', 'waiting'].includes(job.status) || (job.timeEntries?.length ?? 0) > 0) && <JobTimer job={job} update={update} />}
       {job.status === 'invoiced' && (
@@ -220,19 +222,19 @@ export default function JobPage() {
       )}
 
       <div className="row wrap quick-actions">
-        {customer?.phone && <a className="btn" href={telUrl(customer.phone)}>📞 Call</a>}
-        {job.arrivedAt && <span className="pill-ok">📍 Arrived {fmtDateTime(job.arrivedAt)}</span>}
+        {customer?.phone && <a className="btn" href={telUrl(customer.phone)}><Ico n={Phone} />Call</a>}
+        {job.arrivedAt && <span className="pill-ok"><Ico n={MapPin} />Arrived {fmtDateTime(job.arrivedAt)}</span>}
         {customer?.phone && !inWorkshop && job.arrivedAt && job.status === 'in_progress' && Date.now() - new Date(job.arrivedAt).getTime() < 2 * 3600e3 && (
-          <QuickText customer={customer} jobId={job.id} label="💬 I'm here"
+          <QuickText customer={customer} jobId={job.id} label="I'm here"
             text={`Hi ${firstName(customer.name)}, it's ${settings.businessName}. I'm here.`} />
         )}
         {customer?.phone && !inWorkshop && !job.arrivedAt && (
-          <QuickText customer={customer} jobId={job.id} label="💬 On my way"
+          <QuickText customer={customer} jobId={job.id} label="On my way"
             text={`Hi ${firstName(customer.name)}, it's ${settings.businessName}. I'm on my way and should be with you shortly.`} />
         )}
-        {address && !inWorkshop && <a className="btn" href={mapsUrl(address)} target="_blank" rel="noreferrer">🧭 Navigate</a>}
+        {address && !inWorkshop && <a className="btn" href={mapsUrl(address)} target="_blank" rel="noreferrer"><Ico n={Navigation} />Navigate</a>}
         {customer?.phone && inWorkshop && (
-          <QuickText customer={customer} jobId={job.id} label="💬 Car's ready" text={readyText} />
+          <QuickText customer={customer} jobId={job.id} label="Car's ready" text={readyText} />
         )}
       </div>
 
@@ -251,7 +253,7 @@ export default function JobPage() {
           <span>
             {job.customerReply.answer === 'confirmed'
               ? `✓ ${customer?.name?.split(' ')[0] || 'The customer'} confirmed this booking by text`
-              : `⚠ ${customer?.name?.split(' ')[0] || 'The customer'} replied C – they want to cancel or change this booking`}
+              : <><Ico n={TriangleAlert} />{`${customer?.name?.split(' ')[0] || 'The customer'} replied C – they want to cancel or change this booking`}</>}
             <span className="small muted"> · {new Date(job.customerReply.at).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
           </span>
           <button className="link small" onClick={() => update({ customerReply: undefined })}>Clear</button>
@@ -305,12 +307,12 @@ export default function JobPage() {
                 {job.droppedOffAt ? (
                   <span className="pill-ok">✓ Dropped off {fmtDateTime(job.droppedOffAt)}</span>
                 ) : (
-                  <button className="btn" onClick={() => update({ droppedOffAt: nowISO() })}>🚗 Car dropped off</button>
+                  <button className="btn" onClick={() => update({ droppedOffAt: nowISO() })}><Ico n={Car} />Car dropped off</button>
                 )}
                 {job.collectedAt ? (
                   <span className="pill-ok">✓ Collected {fmtDateTime(job.collectedAt)}</span>
                 ) : (
-                  job.droppedOffAt && <button className="btn" onClick={() => update({ collectedAt: nowISO() })}>👋 Car collected</button>
+                  job.droppedOffAt && <button className="btn" onClick={() => update({ collectedAt: nowISO() })}><Ico n={Hand} />Car collected</button>
                 )}
               </div>
             </section>
@@ -320,8 +322,8 @@ export default function JobPage() {
             <h2 className="wide">Job</h2>
             {(settings.businessType === 'both' || (settings.businessType === 'mobile') === inWorkshop) && (
               <div className="seg wide two">
-                <button className={!inWorkshop ? 'on solid' : ''} onClick={() => update({ location: 'onsite' })}>🚐 At customer</button>
-                <button className={inWorkshop ? 'on solid' : ''} onClick={() => update({ location: 'workshop' })}>🔧 In workshop</button>
+                <button className={!inWorkshop ? 'on solid' : ''} onClick={() => update({ location: 'onsite' })}><Ico n={Truck} />At customer</button>
+                <button className={inWorkshop ? 'on solid' : ''} onClick={() => update({ location: 'workshop' })}><Ico n={Wrench} />In workshop</button>
               </div>
             )}
             {team.length > 1 && can('workshop') && (
@@ -386,7 +388,7 @@ export default function JobPage() {
       {tab === 'inspection' && (
         <>
         <section className="card">
-          <h2>☑ Job checklist</h2>
+          <h2><Ico n={ListChecks} />Job checklist</h2>
           {job.tasks?.length ? (
             <>
               <p className="small muted" style={{ marginTop: 0 }}>
@@ -425,7 +427,7 @@ export default function JobPage() {
           <h2>Vehicle inspection</h2>
           <Checklist items={job.checklist ?? []} template={settings.checklistTemplate} onChange={(checklist) => update({ checklist })} />
           {(job.checklist?.length ?? 0) > 0 && (
-            <Link className="btn block" to={`/jobs/${job.id}/report`}>📋 View inspection report</Link>
+            <Link className="btn block" to={`/jobs/${job.id}/report`}><Ico n={ClipboardList} />View inspection report</Link>
           )}
           {(job.checklist?.length ?? 0) > 0 && ['quote', 'scheduled'].includes(job.status) ? (
             <p className="small muted" style={{ marginBottom: 0 }}>Tip: the inspection results and your video can go with the quote in one text – Billing tab → Send quote to approve.</p>
@@ -452,7 +454,7 @@ export default function JobPage() {
             {billableHours(job) > 0 && !job.lineItems.some((l) => l.timeLine) && (
               <button className="btn small" style={{ marginBottom: 8 }} onClick={() => update({ lineItems: [...job.lineItems, {
                 id: uid(), type: 'labour', description: 'Labour', qty: billableHours(job), unitPrice: settings.labourRate, timeLine: true,
-              }] })}>⏱ Add labour from clocked time ({billableHours(job)} h)</button>
+              }] })}><Ico n={Timer} />Add labour from clocked time ({billableHours(job)} h)</button>
             )}
             <LineItems items={job.lineItems} onChange={(lineItems) => update({ lineItems })}
               labourRate={settings.labourRate} gst={settings.gstRegistered} />
@@ -460,8 +462,8 @@ export default function JobPage() {
             {job.status !== 'paid' && <ScanInvoice gst={settings.gstRegistered} onAdd={(lines) => update({ lineItems: [...job.lineItems, ...lines] })} />}
           </section>
           <div className="row wrap">
-            <Link className="btn grow" to={`/jobs/${job.id}/quote`}>📄 Quote</Link>
-            <Link className="btn grow" to={`/jobs/${job.id}/invoice`}>🧾 Invoice</Link>
+            <Link className="btn grow" to={`/jobs/${job.id}/quote`}><Ico n={FileText} />Quote</Link>
+            <Link className="btn grow" to={`/jobs/${job.id}/invoice`}><Ico n={Receipt} />Invoice</Link>
           </div>
           <JobCardPayment
             job={job}
@@ -537,7 +539,7 @@ export default function JobPage() {
             ) : (
               <>
                 <p className="muted small">Get the customer to sign to approve the quote or confirm the work is done.</p>
-                <button className="btn primary" onClick={() => setSigning(true)}>✍ Get signature</button>
+                <button className="btn primary" onClick={() => setSigning(true)}><Ico n={PenLine} />Get signature</button>
               </>
             )}
           </section>

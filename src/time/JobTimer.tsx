@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { Play, Timer } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
 import type { Job } from '../types';
@@ -25,11 +27,11 @@ export default function JobTimer({ job, update, compact = false }: { job: Job; u
     <div className={`job-timer${mine ? ' on' : ''}${compact ? ' compact' : ''}`}>
       <div className="row between">
         <span>
-          ⏱ {mine ? <strong>On the clock · {fmtDuration(entryMs(mine))}</strong> : <span>Time on this job: <strong>{fmtDuration(total)}</strong></span>}
+          <Ico n={Timer} />{mine ? <strong>On the clock · {fmtDuration(entryMs(mine))}</strong> : <span>Time on this job: <strong>{fmtDuration(total)}</strong></span>}
         </span>
         {!done && (mine
           ? <button className="btn small" onClick={() => update(clockOffPatch(job, userId))}>■ Clock off</button>
-          : <button className="btn small primary" onClick={() => void clockOnPatch(job, userId).then(update)}>▶ Clock on</button>)}
+          : <button className="btn small primary" onClick={() => void clockOnPatch(job, userId).then(update)}><Ico n={Play} />Clock on</button>)}
       </div>
       {!compact && byPerson.size > 0 && byPerson.size > 1 && (
         <div className="small muted" style={{ marginTop: 4 }}>

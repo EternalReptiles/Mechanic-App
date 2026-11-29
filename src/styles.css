@@ -910,3 +910,11 @@ button.stat { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 /* Settings icons: the same line icons as the bottom bar */
 .set-ico { display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
 .set-ico svg { width: 20px; height: 20px; stroke-width: 1.9; }
+
+/* Inline line icons (instead of emojis) */
+.ico { width: 1.1em; height: 1.1em; stroke-width: 2; vertical-align: -0.18em; margin-right: 0.35em; flex: none; }
+.btn .ico { margin-right: 0.4em; }
+h2 .ico, h3 .ico { color: var(--primary); }
+.sync-badge .ico { margin-right: .3em; }
+.ico.spin { animation: ico-spin 1s linear infinite; }
+@keyframes ico-spin { to { transform: rotate(360deg); } }

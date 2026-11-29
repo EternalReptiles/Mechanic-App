@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { CreditCard } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCloud } from '../cloud/CloudProvider';
@@ -75,7 +77,7 @@ export default function JobCardPayment({ job, customer, businessName, onInvoiced
   const active = status.cardPayments === 'active';
   return (
     <section className="card">
-      <h2>💳 Card payment</h2>
+      <h2><Ico n={CreditCard} />Card payment</h2>
       {job.status === 'paid' && !invoices.some((i) => i.status === 'open') ? (
         <>
           <p className="small muted" style={{ margin: 0 }}>This job is marked as paid, so there's nothing to send.</p>

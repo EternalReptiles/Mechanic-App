@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { FileText, Mail, Navigation, Phone } from 'lucide-react';
 import RegoLookup from '../components/RegoLookup';
 import PortalShare from '../portal/PortalShare';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -80,9 +82,9 @@ export default function CustomerPage() {
     <>
       <PageHeader back title={c.name || 'Customer'} actions={<button className="btn primary" onClick={newJob}>+ Job</button>} />
       <div className="row wrap quick-actions">
-        {c.phone && <a className="btn" href={telUrl(c.phone)}>📞 Call</a>}
-        {c.email && <a className="btn" href={`mailto:${c.email}`}>✉ Email</a>}
-        {c.address && settings.businessType !== 'workshop' && <a className="btn" href={mapsUrl(c.address)} target="_blank" rel="noreferrer">🧭 Navigate</a>}
+        {c.phone && <a className="btn" href={telUrl(c.phone)}><Ico n={Phone} />Call</a>}
+        {c.email && <a className="btn" href={`mailto:${c.email}`}><Ico n={Mail} />Email</a>}
+        {c.address && settings.businessType !== 'workshop' && <a className="btn" href={mapsUrl(c.address)} target="_blank" rel="noreferrer"><Ico n={Navigation} />Navigate</a>}
         <PortalShare customer={c} onChange={setC} />
       </div>
 
@@ -123,7 +125,7 @@ export default function CustomerPage() {
               <span>Their jobs need a purchase order (PO) number</span>
             </label>
             <div className="wide row wrap">
-              <Link className="btn" to={`/customers/${c.id}/statement`}>📄 Statement</Link>
+              <Link className="btn" to={`/customers/${c.id}/statement`}><Ico n={FileText} />Statement</Link>
               <span className="small muted">No automatic payment reminders – they pay on their statement.</span>
             </div>
           </>

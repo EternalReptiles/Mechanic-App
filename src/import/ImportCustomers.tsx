@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { FileText } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCloud } from '../cloud/CloudProvider';
@@ -116,7 +118,7 @@ export default function ImportCustomers() {
         <p className="small muted">.csv or .xlsx both work, even if the phone numbers look odd in Excel.</p>
         <p className="small muted">Any other spreadsheet works too, as long as the first row has headings like Name, Mobile, Email and Address.</p>
         <label className="btn primary block file-btn">
-          📄 Choose file
+          <Ico n={FileText} />Choose file
           <input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden
             onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
         </label>

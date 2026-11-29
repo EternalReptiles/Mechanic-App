@@ -1,3 +1,5 @@
+import Ico from './Ico';
+import { MapPin } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../cloud/supabase';
 
@@ -48,7 +50,7 @@ export default function AddressInput({ value, onChange, placeholder, required, i
         <ul className="addr-list" role="listbox">
           {list.map((a, i) => (
             <li key={a} role="option" aria-selected={i === hi} className={i === hi ? 'on' : ''}
-              onMouseDown={(e) => { e.preventDefault(); pick(a); }}>📍 {a}</li>
+              onMouseDown={(e) => { e.preventDefault(); pick(a); }}><Ico n={MapPin} />{a}</li>
           ))}
         </ul>
       )}

@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { Link2 } from 'lucide-react';
 import { loadConnectAndInitialize, type StripeConnectInstance } from '@stripe/connect-js';
 import {
   ConnectAccountOnboarding,
@@ -106,7 +108,7 @@ export default function CardPayments() {
           </p>
           {!isAdmin && !active && <p className="small">Ask the owner or an admin to set up card payments.</p>}
           {status.linked && (
-            <p className="small">🔗 Using your own Stripe account{status.accountId ? ` (${status.accountId})` : ''}.{!active && ' Finish any outstanding steps in your Stripe Dashboard.'}</p>
+            <p className="small"><Ico n={Link2} />Using your own Stripe account{status.accountId ? ` (${status.accountId})` : ''}.{!active && ' Finish any outstanding steps in your Stripe Dashboard.'}</p>
           )}
           {isAdmin && !active && !onboarding && !status.linked && (
             <>

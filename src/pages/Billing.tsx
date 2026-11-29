@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { Gift, TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useCloud } from '../cloud/CloudProvider';
@@ -49,7 +51,7 @@ export default function Billing() {
       <PageHeader back title="Plan & billing" />
       {params.get('done') && !subscribed && <p className="notice">Thanks! Confirming your subscription with Stripe…</p>}
       {params.get('promo') && !subscribed && !VIEW_ONLY && (
-        <p className="notice">🎁 Promo code <strong>{params.get('promo')!.toUpperCase()}</strong> will be applied when you choose your plan.</p>
+        <p className="notice"><Ico n={Gift} />Promo code <strong>{params.get('promo')!.toUpperCase()}</strong> will be applied when you choose your plan.</p>
       )}
 
       <section className={`card plan-now ${plan.effective === 'expired' || plan.status === 'past_due' ? 'warn' : ''}`}>
@@ -66,7 +68,7 @@ export default function Billing() {
           <p className="small">Everything is unlocked during your trial. It ends on {fmt(plan.trialEndsAt)} ({daysLeft(plan.trialEndsAt)} days){VIEW_ONLY ? '.' : ' – choose a plan to keep going.'}</p>
         )}
         {plan.effective === 'expired' && <p className="small">Your free trial has ended. {VIEW_ONLY ? '' : 'Choose a plan to keep creating jobs and sending quotes.'}</p>}
-        {plan.status === 'past_due' && <p className="small">⚠ Your last payment didn't go through. Tap Manage billing to update your card.</p>}
+        {plan.status === 'past_due' && <p className="small"><Ico n={TriangleAlert} />Your last payment didn't go through. Tap Manage billing to update your card.</p>}
         {subscribed && plan.periodEnd && (
           <p className="small muted">
             {plan.cancelAtPeriodEnd ? `Cancels on ${fmt(plan.periodEnd)}` : `Renews ${fmt(plan.periodEnd)}`} · billed {plan.interval === 'year' ? 'yearly' : 'monthly'}

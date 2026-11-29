@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { Mail } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -68,7 +70,7 @@ export default function Statement() {
         <strong style={{ alignSelf: 'center' }}>{monthName}</strong>
         <button className="btn" onClick={() => setYm(({ y, m }) => (m === 11 ? { y: y + 1, m: 0 } : { y, m: m + 1 }))}>›</button>
         <button className="btn primary" onClick={print}>Print / Save PDF</button>
-        {mail && <a className="btn" href={mail}>✉ Email</a>}
+        {mail && <a className="btn" href={mail}><Ico n={Mail} />Email</a>}
       </div>
 
       <article className="doc statement" style={brandVars(s.brandColor)}>

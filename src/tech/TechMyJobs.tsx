@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { KeyRound, ListChecks, MapPin, Wrench } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { useCloud } from '../cloud/CloudProvider';
@@ -43,9 +45,9 @@ export default function TechMyJobs() {
           <div className="row between small">
             <span>
               {j.scheduledStart ? (dayKey(new Date(j.scheduledStart)) === today ? `Today ${fmtTime(j.scheduledStart)}` : fmtDateTime(j.scheduledStart)) : 'No time set'}
-              {j.location === 'workshop' ? ` · 🔧 Workshop${j.keyTag ? ` · 🔑 ${j.keyTag}` : ''}` : j.siteAddress ? ` · 📍 ${j.siteAddress}` : ''}
+              {j.location === 'workshop' ? <> · <Ico n={Wrench} />Workshop{j.keyTag && <> · <Ico n={KeyRound} />{j.keyTag}</>}</> : j.siteAddress ? <> · <Ico n={MapPin} />{j.siteAddress}</> : null}
             </span>
-            {tasks.length > 0 && <span className="muted">☑ {done}/{tasks.length}</span>}
+            {tasks.length > 0 && <span className="muted"><Ico n={ListChecks} />{done}/{tasks.length}</span>}
           </div>
         </Link>
         {opts.claim && (

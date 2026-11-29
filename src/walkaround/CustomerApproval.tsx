@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { Car, PenLine, Phone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { brandVars } from '../brand';
@@ -118,7 +120,7 @@ export default function CustomerApproval() {
         {c.business.logo && <img src={c.business.logo} alt="" />}
         <div>
           <strong>{c.business.name}</strong>
-          {c.business.phone && <div><a href={telUrl(c.business.phone)}>📞 {c.business.phone}</a></div>}
+          {c.business.phone && <div><a href={telUrl(c.business.phone)}><Ico n={Phone} />{c.business.phone}</a></div>}
         </div>
       </header>
 
@@ -148,7 +150,7 @@ export default function CustomerApproval() {
         </div>
       )}
 
-      {c.vehicle && <h2 className="cust-vehicle">🚗 {c.vehicle}</h2>}
+      {c.vehicle && <h2 className="cust-vehicle"><Ico n={Car} />{c.vehicle}</h2>}
       {c.message && <p className="cust-msg">{c.message}</p>}
 
       {w.video_path && (
@@ -321,7 +323,7 @@ export default function CustomerApproval() {
           ) : signing ? (
             <SignaturePad autoScroll={false} onCancel={() => setSigning(false)} onSave={(s) => { setSignature(s); setSigning(false); }} />
           ) : (
-            <button className="btn block" onClick={() => setSigning(true)}>✍ Tap to sign</button>
+            <button className="btn block" onClick={() => setSigning(true)}><Ico n={PenLine} />Tap to sign</button>
           )}
           <p className="consent"><strong>{statement}</strong></p>
           {hasTerms && <Terms text={c.terms!} />}

@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { CalendarCheck, Wrench } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import Board from './Board';
@@ -30,8 +32,8 @@ export default function Schedule() {
 
   const toggle = hasWorkshop && (
     <div className="seg two">
-      <button className={view === 'board' ? 'on solid' : ''} onClick={() => setView('board')}>🔧 Workshop board</button>
-      <button className={view === 'week' ? 'on solid' : ''} onClick={() => setView('week')}>📅 Week</button>
+      <button className={view === 'board' ? 'on solid' : ''} onClick={() => setView('board')}><Ico n={Wrench} />Workshop board</button>
+      <button className={view === 'week' ? 'on solid' : ''} onClick={() => setView('week')}><Ico n={CalendarCheck} />Week</button>
     </div>
   );
 
@@ -71,7 +73,7 @@ export default function Schedule() {
                     <span className="slot-time">{fmtTime(j.scheduledStart)}</span>
                     <span className="slot-body">
                       <strong>{c?.name || 'No customer'}</strong> {j.title && `– ${j.title}`}
-                      <span className="muted small">{j.location === 'workshop' ? '🔧 In workshop' : j.siteAddress || c?.address}</span>
+                      <span className="muted small">{j.location === 'workshop' ? <><Ico n={Wrench} />In workshop</> : j.siteAddress || c?.address}</span>
                     </span>
                   </Link>
                 );

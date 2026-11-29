@@ -1,3 +1,5 @@
+import Ico from '../components/Ico';
+import { KeyRound } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { useCloud } from '../cloud/CloudProvider';
@@ -49,7 +51,7 @@ export default function Board() {
                 <Link key={j.id} to={`/jobs/${j.id}`} className="board-card" style={{ borderLeftColor: col.color }}>
                   <div className="row between">
                     <span className="rego">{v?.rego || `#${j.number}`}</span>
-                    {j.keyTag && <span className="key-tag">🔑 {j.keyTag}</span>}
+                    {j.keyTag && <span className="key-tag"><Ico n={KeyRound} />{j.keyTag}</span>}
                   </div>
                   <div className="small">{[v?.make, v?.model].filter(Boolean).join(' ')}</div>
                   <div className="small">{c?.name}{j.title && ` · ${j.title}`}</div>
