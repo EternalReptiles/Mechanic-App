@@ -34,10 +34,10 @@ export async function liveUpdate(now = false): Promise<string> {
     if (!navigator.onLine) { note('Offline – will check next time'); return 'No signal – try again with signal.'; }
     const r = await fetch(`https://app.spannr.au/app-version.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!r.ok) throw new Error(`version check HTTP ${r.status}`);
-    const latest = (await r.json()) as { version?: string; url?: string };
+    const latest = (await r.json()) as { version?: string; url?: string; checksum?: string };
     // Any different version (not "newer": a Mac with its clock off would make that unreliable).
     if (!latest.version || !latest.url || latest.version === __BUILD_ID__) { note(`Up to date (${__BUILD_ID__})`); return 'You have the latest version.'; }
-    const bundle = await CapacitorUpdater.download({ url: latest.url, version: latest.version });
+    const bundle = await CapacitorUpdater.download({ url: latest.url, version: latest.version, checksum: latest.checksum });
     if (now) { note(`Installing ${latest.version}`); await CapacitorUpdater.set({ id: bundle.id }); return 'Updating…'; }
     await CapacitorUpdater.next({ id: bundle.id });
     note(`Downloaded ${latest.version} – used next time the app opens`);

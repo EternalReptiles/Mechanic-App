@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { zipSync } from 'fflate';
+import { createHash } from 'node:crypto';
 
 // Every build gets an id. The phone app compares it with app-version.json on app.spannr.au and,
 // if it's older, downloads app-bundle.zip in the background (live updates – no rebuild in Xcode).
@@ -29,8 +30,11 @@ function phoneAppBundle(): Plugin {
         }
       };
       walk(outDir);
-      writeFileSync(join(outDir, 'app-bundle.zip'), zipSync(files, { level: 9 }));
-      writeFileSync(join(outDir, 'app-version.json'), JSON.stringify({ version: BUILD_ID, url: `https://app.spannr.au/app-bundle.zip?v=${BUILD_ID}` }));
+      const zip = zipSync(files, { level: 9 });
+      writeFileSync(join(outDir, 'app-bundle.zip'), zip);
+      // The phone checks the download against this SHA-256 before installing it.
+      const checksum = createHash('sha256').update(zip).digest('hex');
+      writeFileSync(join(outDir, 'app-version.json'), JSON.stringify({ version: BUILD_ID, url: `https://app.spannr.au/app-bundle.zip?v=${BUILD_ID}`, checksum }));
     },
   };
 }
