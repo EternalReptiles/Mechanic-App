@@ -1,0 +1,116 @@
+import { useState } from 'react';
+import { useCloud } from '../cloud/CloudProvider';
+import type { LineItem } from '../types';
+import { money, uid } from '../utils';
+import { aiAssist } from './ai';
+
+type Read = {
+  supplier: string; invoiceNumber: string; readable: boolean; note: string;
+  lines: { description: string; partNumber: string; qty: number; unitCost: number; fee: boolean }[];
+};
+type Row = { on: boolean; description: string; qty: number; cost: number; sell: number };
+
+const MARKUP_KEY = 'spannr-parts-markup';
+const savedMarkup = () => { try { return Number(localStorage.getItem(MARKUP_KEY)) || 30; } catch { return 30; } };
+const round = (n: number) => Math.round(n * 100) / 100;
+
+/** Shrinks a photo to something quick to upload (long side 1600px, JPEG). */
+async function shrink(file: File): Promise<string> {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * scale);
+  c.height = Math.round(img.height * scale);
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.82).split(',')[1];
+}
+
+/** Billing tab: photograph the Repco / Burson invoice – the parts go on the job with your cost and markup. */
+export default function ScanInvoice({ gst, onAdd }: { gst: boolean; onAdd: (lines: LineItem[]) => void }) {
+  const { businessId } = useCloud();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [read, setRead] = useState<Read | null>(null);
+  const [rows, setRows] = useState<Row[]>([]);
+  const [markup, setMarkup] = useState(savedMarkup);
+
+  async function scan(file?: File) {
+    if (!file) return;
+    setErr('');
+    setBusy(true);
+    try {
+      const image = await shrink(file);
+      const r = await aiAssist<Read>('invoice', businessId, { image, mediaType: 'image/jpeg' });
+      if (!r.readable) throw new Error(r.note || "Couldn't read that invoice – try a clearer, closer photo.");
+      setRead(r);
+      setRows(r.lines.map((l) => ({
+        on: !l.fee,
+        description: [l.description, l.partNumber && !l.description.includes(l.partNumber) ? `(${l.partNumber})` : ''].filter(Boolean).join(' '),
+        qty: l.qty || 1,
+        cost: round(l.unitCost),
+        sell: round(l.unitCost * (1 + markup / 100)),
+      })));
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const setRow = (i: number, p: Partial<Row>) => setRows(rows.map((r, k) => (k === i ? { ...r, ...p } : r)));
+  const applyMarkup = (m: number) => {
+    setMarkup(m);
+    try { localStorage.setItem(MARKUP_KEY, String(m)); } catch { /* ignore */ }
+    setRows(rows.map((r) => ({ ...r, sell: round(r.cost * (1 + m / 100)) })));
+  };
+  const chosen = rows.filter((r) => r.on);
+  const costTotal = chosen.reduce((s, r) => s + r.cost * r.qty, 0);
+  const sellTotal = chosen.reduce((s, r) => s + r.sell * r.qty, 0);
+
+  if (!read) {
+    return (
+      <div className="scan-invoice">
+        <label className={`btn${busy ? ' disabled' : ''}`}>
+          {busy ? '⏳ Reading the invoice…' : '📷 Scan a parts invoice'}
+          <input type="file" accept="image/*" capture="environment" hidden disabled={busy}
+            onChange={(e) => { void scan(e.target.files?.[0]); e.target.value = ''; }} />
+        </label>
+        <span className="small muted">Photo of the Repco, Burson etc. receipt – the parts go on the job with your markup.</span>
+        {err && <p className="error">{err}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="scan-invoice card-inset">
+      <div className="row between wrap">
+        <strong>📄 {read.supplier || 'Supplier invoice'}{read.invoiceNumber ? ` #${read.invoiceNumber}` : ''}</strong>
+        <label className="small">Markup <input type="number" inputMode="numeric" className="unit-in" value={markup}
+          onChange={(e) => applyMarkup(Number(e.target.value) || 0)} /> %</label>
+      </div>
+      {read.note && <p className="small muted" style={{ margin: '4px 0' }}>⚠ {read.note}</p>}
+      <div className="scan-rows">
+        {rows.map((r, i) => (
+          <div key={i} className={`scan-row${r.on ? '' : ' off'}`}>
+            <input type="checkbox" checked={r.on} aria-label="Add this line" onChange={(e) => setRow(i, { on: e.target.checked })} />
+            <input className="grow" value={r.description} aria-label="Description" onChange={(e) => setRow(i, { description: e.target.value })} />
+            <input className="unit-in" type="number" step="any" value={r.qty} aria-label="Qty" onChange={(e) => setRow(i, { qty: Number(e.target.value) || 0 })} />
+            <span className="small muted" title="Your cost, ex GST">cost {money(r.cost)}</span>
+            <input className="unit-in" type="number" step="0.01" value={r.sell} aria-label="Sell price ex GST" onChange={(e) => setRow(i, { sell: Number(e.target.value) || 0 })} />
+          </div>
+        ))}
+      </div>
+      <p className="small" style={{ margin: '6px 0' }}>
+        {chosen.length} part{chosen.length === 1 ? '' : 's'}: cost {money(costTotal)}, charging {money(sellTotal)} ex GST
+        {gst ? ` (${money(sellTotal * 1.1)} inc GST)` : ''} – profit {money(sellTotal - costTotal)}
+      </p>
+      <div className="row wrap">
+        <button className="btn primary grow" disabled={!chosen.length} onClick={() => {
+          onAdd(chosen.map((r) => ({ id: uid(), type: 'part', description: r.description, qty: r.qty, unitPrice: r.sell, cost: r.cost })));
+          setRead(null); setRows([]);
+        }}>Add {chosen.length} to the job</button>
+        <button className="btn ghost" onClick={() => { setRead(null); setRows([]); }}>Cancel</button>
+      </div>
+    </div>
+  );
+}

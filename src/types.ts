@@ -75,6 +75,8 @@ export interface LineItem {
   repair?: string;
   /** Added from clocked time */
   timeLine?: boolean;
+  /** What one cost you, ex GST (e.g. from a scanned supplier invoice) – for profit, never shown to the customer */
+  cost?: number;
 }
 
 export type CheckResult = '' | 'ok' | 'attention' | 'urgent' | 'na';

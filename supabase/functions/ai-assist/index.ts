@@ -1,4 +1,5 @@
-// Spannr AI assistant: tidy dictated notes, turn an inspection into a quote, draft text replies.
+// Spannr AI assistant: tidy dictated notes, turn an inspection into a quote, draft text replies,
+// read a photographed parts invoice.
 // Called from the app with the signed-in user's token: { action, businessId, ... }.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.14.0';
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -38,6 +39,7 @@ Deno.serve(async (req) => {
       case 'notes': return json(await notes(body));
       case 'quote': return json(await quote(body));
       case 'reply': return json(await reply(body));
+      case 'invoice': return json(await invoice(body));
       default: return json({ error: 'Unknown action' }, 400);
     }
   } catch (e) {
@@ -53,7 +55,8 @@ const workspace = Deno.env.get('ANTHROPIC_WORKSPACE_ID');
 const client = new Anthropic(workspace ? { defaultHeaders: { 'anthropic-workspace-id': workspace } } : {});
 
 /** One request with a JSON-schema answer. */
-async function ask<T>(system: string, user: string, schema: Schema, maxTokens = 4000): Promise<T> {
+// deno-lint-ignore no-explicit-any
+async function ask<T>(system: string, user: string | any[], schema: Schema, maxTokens = 4000): Promise<T> {
   const res = await client.beta.messages.create({
     model: MODEL,
     max_tokens: maxTokens,
@@ -106,5 +109,32 @@ function reply(b: Record<string, unknown>) {
     `Business: ${clip(b.businessName, 100)}\nCustomer first name: ${clip(b.customerName, 60)}\nJob: ${clip(b.job, 300)}\n\nConversation (oldest first):\n${clip(b.thread, 5000)}\n\nMechanic's instructions: ${clip(b.hint, 500) || '(none)'}`,
     obj({ reply: str }),
     1500,
+  );
+}
+
+const MEDIA = ['image/jpeg', 'image/png', 'image/webp'];
+
+/** A photo of a supplier's invoice (Repco, Burson, etc.) → the parts on it, at cost, ex GST. */
+function invoice(b: Record<string, unknown>) {
+  const data = String(b.image ?? '');
+  const media = String(b.mediaType ?? 'image/jpeg');
+  if (!data || data.length > 6_000_000 || !MEDIA.includes(media)) throw new Error('That photo is too big or not a picture – try again.');
+  return ask<{
+    supplier: string; invoiceNumber: string; readable: boolean; note: string;
+    lines: { description: string; partNumber: string; qty: number; unitCost: number; fee: boolean }[];
+  }>(
+    `Read a photo of a parts supplier's invoice or receipt for an Australian mechanic and list the items on it.
+For each item: description (tidy, as the part would appear on the mechanic's invoice to their customer, e.g. "Oil filter Ryco Z411"), partNumber (or ""), qty, and unitCost = the price the mechanic paid for ONE, EXCLUDING GST. If the invoice prices include GST, divide by 1.1. Use the line's discounted / net price if there is one.
+fee = true for freight, delivery, card surcharges, environmental or tyre levies, rounding and similar non-part charges; otherwise false.
+Don't include subtotals, GST lines or payment lines as items. If the photo isn't an invoice or can't be read, set readable = false and explain in note. Otherwise note is one short sentence for anything the mechanic should double-check (e.g. a blurry price), or "".`,
+    [
+      { type: 'image', source: { type: 'base64', media_type: media, data } },
+      { type: 'text', text: 'Read this parts invoice.' },
+    ],
+    obj({
+      supplier: str, invoiceNumber: str, readable: { type: 'boolean' }, note: str,
+      lines: { type: 'array', items: obj({ description: str, partNumber: str, qty: { type: 'number' }, unitCost: { type: 'number' }, fee: { type: 'boolean' } }) },
+    }),
+    6000,
   );
 }

@@ -890,3 +890,13 @@ button.stat { font: inherit; color: inherit; text-align: left; cursor: pointer; 
   background: var(--card, #fff); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 28px rgba(2,6,23,.25); max-height: 260px; overflow: auto; }
 .addr-list li { padding: 10px 12px; border-radius: 8px; cursor: pointer; }
 .addr-list li.on, .addr-list li:hover { background: var(--bg); }
+
+/* Scan a parts invoice */
+.scan-invoice { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.scan-invoice label.btn { align-self: flex-start; cursor: pointer; }
+.card-inset { border: 1px dashed var(--border); border-radius: 12px; padding: 10px; }
+.scan-rows { display: flex; flex-direction: column; gap: 6px; }
+.scan-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.scan-row.off { opacity: .5; }
+.scan-row .grow { flex: 1 1 180px; min-width: 0; }
+.scan-invoice .unit-in { width: 84px; flex: none; min-height: 36px; padding: 6px 8px; }

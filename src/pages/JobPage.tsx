@@ -1,3 +1,4 @@
+import ScanInvoice from '../ai/ScanInvoice';
 import AddressInput from '../components/AddressInput';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
@@ -454,6 +455,7 @@ export default function JobPage() {
             )}
             <LineItems items={job.lineItems} onChange={(lineItems) => update({ lineItems })}
               labourRate={settings.labourRate} gst={settings.gstRegistered} />
+            {job.status !== 'paid' && <ScanInvoice gst={settings.gstRegistered} onAdd={(lines) => update({ lineItems: [...job.lineItems, ...lines] })} />}
           </section>
           <div className="row wrap">
             <Link className="btn grow" to={`/jobs/${job.id}/quote`}>📄 Quote</Link>
