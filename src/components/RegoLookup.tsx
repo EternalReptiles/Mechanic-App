@@ -13,7 +13,9 @@ const TZ_STATE: Record<string, string> = {
 
 /** Rego field with state and a "Look up" button that fills in make, model and year from the plate. */
 export default function RegoLookup({ rego, onRego, onFound }: { rego: string; onRego: (v: string) => void; onFound: (r: RegoResult) => void }) {
-  const { businessId } = useCloud();
+  const { businessId, plan } = useCloud();
+  // Rego lookup is only switched on for Spannr's own (complimentary) businesses for now – see the rego-lookup function.
+  const enabled = !!plan.complimentary;
   const settings = useSettings();
   const [state, setStateRaw] = useState(() => {
     try { return localStorage.getItem('spannr-rego-state') || TZ_STATE[settings.timezone ?? ''] || 'QLD'; } catch { return 'QLD'; }
@@ -47,11 +49,13 @@ export default function RegoLookup({ rego, onRego, onFound }: { rego: string; on
       <Field label="Rego">
         <div className="row rego-row">
           <input className="grow" value={rego} autoCapitalize="characters" onChange={(e) => onRego(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && rego.trim()) { e.preventDefault(); void look(); } }} />
-          <select value={state} onChange={(e) => setState(e.target.value)} aria-label="State">
-            {STATES.map((s) => <option key={s}>{s}</option>)}
-          </select>
-          <button type="button" className="btn" disabled={busy || rego.trim().length < 2} onClick={() => void look()}>{busy ? 'Looking…' : '🔍 Look up'}</button>
+            onKeyDown={(e) => { if (enabled && e.key === 'Enter' && rego.trim()) { e.preventDefault(); void look(); } }} />
+          {enabled && (<>
+            <select value={state} onChange={(e) => setState(e.target.value)} aria-label="State">
+              {STATES.map((s) => <option key={s}>{s}</option>)}
+            </select>
+            <button type="button" className="btn" disabled={busy || rego.trim().length < 2} onClick={() => void look()}>{busy ? 'Looking…' : '🔍 Look up'}</button>
+          </>)}
         </div>
       </Field>
       {options && (

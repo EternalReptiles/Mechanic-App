@@ -48,6 +48,10 @@ Deno.serve(async (req) => {
     const key = (Deno.env.get('REGO_API_KEY') ?? '').trim();
     if (!key) return json({ error: "Rego lookup isn't switched on yet." }, 503);
 
+    // Until PlateAPI is on a plan that allows reselling, only complimentary (Spannr's own) businesses can use it.
+    const { data: biz } = await admin.from('businesses').select('complimentary').eq('id', businessId).maybeSingle();
+    if (!biz?.complimentary && Deno.env.get('REGO_FOR_ALL') !== 'true') return json({ error: 'Rego lookup is coming soon. For now, type the make and model in.' }, 403);
+
     const { data: plan } = await admin.rpc('business_plan', { bid: businessId });
     const limit = LIMITS[String(plan)] ?? 0;
     if (!limit) return json({ error: 'Choose a plan in Settings → Plan & billing to use rego lookup.' }, 403);
