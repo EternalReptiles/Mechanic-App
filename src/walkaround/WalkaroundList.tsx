@@ -102,7 +102,8 @@ export default function ApprovalList({
                 </div>
               )
             ) : (
-              <div>{w.viewed_at ? `👀 Opened ${fmtDateTime(w.viewed_at)} – waiting for signature` : w.delivered_at ? '📨 Sent – not opened yet' : '📝 Link made – not sent to the customer yet'}</div>
+              <div>{w.viewed_at ? `👀 Opened ${fmtDateTime(w.viewed_at)} – waiting for signature` : w.delivered_at ? '📨 Sent – not opened yet' : '📝 Link made – not sent to the customer yet'}
+                {w.followed_up_at && w.delivered_at && <span className="small muted"> · 🔁 Follow-up {fmtDateTime(w.followed_up_at)}</span>}</div>
             )}
             <div className="row wrap">
               <Link className="btn small" to={`/walkaround/${w.id}`}>📄 Record</Link>

@@ -60,6 +60,7 @@ export default function AutoMessages({ s, onChange }: { s: Settings; onChange: (
   const pr = { enabled: false, firstDays: 3, secondDays: 7, ...n.payReminders };
   const rv = { enabled: false, url: '', delayHours: 2, ...n.reviews };
   const sv = { enabled: false, daysBefore: 14, ...n.serviceReminders };
+  const qf = { enabled: false, days: 2, ...n.quoteFollowUp };
   const svPreview = `Hi Sam, your Mazda CX5 (ABC123) is due for a service Thu 4 Dec. ${
     s.booking?.enabled ? `Book online: https://app.spannr.au/book/… or call ${s.phone || 'us'}.` : s.phone ? `Call ${s.phone} to book.` : 'Reply to this message to book.'}`;
 
@@ -111,6 +112,25 @@ export default function AutoMessages({ s, onChange }: { s: Settings; onChange: (
             Get more reviews) and copy it here. Sent once per job, never more than once every 4 months to the same customer, 9am–7pm.
           </p>
           {rv.url && !/^https?:\/\//.test(rv.url) && <p className="wide error" style={{ margin: 0 }}>The link should start with https://</p>}
+        </>
+      )}
+      <label className="field checkbox wide">
+        <input type="checkbox" checked={!!qf.enabled} onChange={(e) => set({ quoteFollowUp: { ...qf, enabled: e.target.checked, enabledAt: e.target.checked ? Date.now() : qf.enabledAt } })} />
+        <span>Follow up quotes that haven't been answered</span>
+      </label>
+      {qf.enabled && (
+        <>
+          <Field label="Follow up after">
+            <select value={qf.days} onChange={(e) => set({ quoteFollowUp: { ...qf, days: Number(e.target.value) } })}>
+              {[1, 2, 3, 5, 7].map((d) => <option key={d} value={d}>{d} day{d > 1 ? 's' : ''}</option>)}
+            </select>
+          </Field>
+          <p className="wide small muted" style={{ margin: 0 }}>
+            One reminder per quote, Monday–Saturday 9am–6pm, only if the customer hasn't approved or declined it yet. Only quotes sent from now on.
+          </p>
+          <p className="wide small preview" style={{ margin: 0 }}>
+            Preview (text): Hi Sam, just checking you got your quote from {s.businessName || 'your business'}. Approve it here: https://spannr.au/r/…
+          </p>
         </>
       )}
       <label className="field checkbox wide">
