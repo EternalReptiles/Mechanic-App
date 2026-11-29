@@ -18,6 +18,8 @@ import { supabase } from '../cloud/supabase';
 import { TAP_TO_PAY_NAME, tapToPayAvailable } from '../payments/terminal';
 import AddressInput from '../components/AddressInput';
 
+declare const __BUILD_ID__: string;
+
 export default function SettingsPage() {
   const [s, setS] = useState<Settings | null>(null);
   const [msg, setMsg] = useState('');
@@ -259,6 +261,7 @@ export default function SettingsPage() {
       </section>}
 
       {show('account') && <CloseAccount />}
+      <p className="small muted" style={{ textAlign: 'center', marginTop: 24 }}>Spannr version {__BUILD_ID__.slice(6, 8)}/{__BUILD_ID__.slice(4, 6)} {__BUILD_ID__.slice(8, 10)}:{__BUILD_ID__.slice(10, 12)} UTC</p>
     </>
   );
 }
