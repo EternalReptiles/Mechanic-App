@@ -143,6 +143,7 @@ export default function SettingsPage() {
 
         {/* Only shows in a browser where Spannr isn't installed yet (never inside the iPhone app). */}
         <InstallApp />
+        <AppVersion />
       </>
     );
 
@@ -263,7 +264,6 @@ export default function SettingsPage() {
       </section>}
 
       {show('account') && <CloseAccount />}
-      <AppVersion />
     </>
   );
 }
