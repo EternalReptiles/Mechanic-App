@@ -17,7 +17,8 @@ export async function liveUpdate() {
     const r = await fetch('https://app.spannr.au/app-version.json', { cache: 'no-store' });
     if (!r.ok) return;
     const latest = (await r.json()) as { version?: string; url?: string };
-    if (!latest.version || !latest.url || latest.version <= __BUILD_ID__) return;
+    // Any different version (not "newer": a Mac with its clock off would make that unreliable).
+    if (!latest.version || !latest.url || latest.version === __BUILD_ID__) return;
     const bundle = await CapacitorUpdater.download({ url: latest.url, version: latest.version });
     await CapacitorUpdater.next({ id: bundle.id });
   } catch (e) {
