@@ -5,8 +5,8 @@ import Ico from './Ico';
 
 /** Your parts suppliers' online ordering (Repco Navigator Pro, Burson EzyParts…) – change them in Settings → Parts suppliers. */
 export const DEFAULT_SUPPLIERS: PartsSupplier[] = [
-  { id: 'repco', name: 'Navigator Pro', url: 'https://online.repcotrade.com.au/Portal/Login.aspx' },
-  { id: 'burson', name: 'EzyParts', url: 'https://www.burson.com.au/ezyparts' },
+  { id: 'repco', name: 'Navigator Pro', url: 'https://m.online.repcotrade.com.au/mp/login' },
+  { id: 'burson', name: 'EzyParts', url: 'https://ezyparts.burson.com.au/burson/ezyparts/en/AUD/login' },
 ];
 export const suppliersFor = (s: Settings): PartsSupplier[] => s.partsSuppliers ?? DEFAULT_SUPPLIERS;
 
