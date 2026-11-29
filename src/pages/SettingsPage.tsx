@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { BarChart3, BookUser, Building2, CalendarCheck, CircleHelp, ClipboardList, CreditCard, Crown, Download, Eye, FileText, Gift, Landmark, ListChecks, MessageSquare, Nfc, Package, Receipt, Save, ShieldCheck, Timer, UserCog, Users, Wrench } from 'lucide-react';
 import { lastUpdateStatus, liveUpdate, runningVersion } from '../liveUpdate';
 import { isNative } from '../native';
 import InstallApp from '../components/InstallApp';
@@ -78,7 +80,7 @@ export default function SettingsPage() {
     business: 'Business details', pricing: 'Pricing & invoicing', messages: 'Automatic messages',
     inspections: 'Inspections & reminders', bank: 'Bank details', backup: 'Backup', account: 'Account',
   };
-  const Row = ({ to, icon, label, hint }: { to: string; icon: string; label: string; hint?: string }) => (
+  const Row = ({ to, icon, label, hint }: { to: string; icon: ReactNode; label: string; hint?: string }) => (
     <Link to={to} className="set-row"><span className="set-ico">{icon}</span><span className="set-text"><span>{label}</span>{hint && <small>{hint}</small>}</span><span className="set-chev">›</span></Link>
   );
 
@@ -97,48 +99,48 @@ export default function SettingsPage() {
         {cloud.isAdmin && (
           <div className="set-group">
             <h3>Business</h3>
-            <Row to="?s=business" icon="🏢" label="Business details" hint="Name, ABN, logo, colours" />
-            <Row to="?s=pricing" icon="🧾" label="Pricing & invoicing" hint="Labour rate, GST, terms" />
-            <Row to="/settings/price-list" icon="📋" label="Price list" />
-            <Row to="?s=bank" icon="🏦" label="Bank details" />
-            <Row to="/stock" icon="📦" label="Stock & orders" hint="Parts on hand, purchase orders" />
-            <Row to="/statements" icon="🧾" label="Account customers" hint="Fleet & business customers, monthly statements" />
-            <Row to="/settings/import" icon="📥" label="Import from ServiceM8" hint="Customers, jobs and vehicles" />
-            <Row to="/reports" icon="📊" label="Reports" hint="Takings, money owed, top customers" />
-            <Row to="/timesheets" icon="⏱" label="Timesheets" hint="Hours clocked on jobs" />
+            <Row to="?s=business" icon={<Building2 />} label="Business details" hint="Name, ABN, logo, colours" />
+            <Row to="?s=pricing" icon={<Receipt />} label="Pricing & invoicing" hint="Labour rate, GST, terms" />
+            <Row to="/settings/price-list" icon={<ClipboardList />} label="Price list" />
+            <Row to="?s=bank" icon={<Landmark />} label="Bank details" />
+            <Row to="/stock" icon={<Package />} label="Stock & orders" hint="Parts on hand, purchase orders" />
+            <Row to="/statements" icon={<BookUser />} label="Account customers" hint="Fleet & business customers, monthly statements" />
+            <Row to="/settings/import" icon={<Download />} label="Import from ServiceM8" hint="Customers, jobs and vehicles" />
+            <Row to="/reports" icon={<BarChart3 />} label="Reports" hint="Takings, money owed, top customers" />
+            <Row to="/timesheets" icon={<Timer />} label="Timesheets" hint="Hours clocked on jobs" />
           </div>
         )}
         {!cloud.isAdmin && (
-          <div className="set-group"><Row to="/settings/price-list" icon="📋" label="Price list" /><Row to="/timesheets" icon="⏱" label="My hours" /></div>
+          <div className="set-group"><Row to="/settings/price-list" icon={<ClipboardList />} label="Price list" /><Row to="/timesheets" icon={<Timer />} label="My hours" /></div>
         )}
 
         {cloud.isAdmin && (
           <div className="set-group">
             <h3>Customers</h3>
-            <Row to="?s=messages" icon="💬" label="Automatic messages" hint="Confirmations, reminders, unpaid invoices" />
-            <Row to="/settings/booking" icon="📅" label="Online booking" />
-            <Row to="?s=inspections" icon="🔧" label="Inspections & service reminders" />
-            <Row to="/settings/checklists" icon="☑" label="Job checklists" />
-            <Row to="/settings/work-notes" icon="📝" label="Work done templates" hint="Your usual wording for each kind of job" />
+            <Row to="?s=messages" icon={<MessageSquare />} label="Automatic messages" hint="Confirmations, reminders, unpaid invoices" />
+            <Row to="/settings/booking" icon={<CalendarCheck />} label="Online booking" />
+            <Row to="?s=inspections" icon={<Wrench />} label="Inspections & service reminders" />
+            <Row to="/settings/checklists" icon={<ListChecks />} label="Job checklists" />
+            <Row to="/settings/work-notes" icon={<FileText />} label="Work done templates" hint="Your usual wording for each kind of job" />
           </div>
         )}
 
         <div className="set-group">
           <h3>Payments</h3>
-          <Row to="/settings/payments" icon="💳" label="Card payments" />
-          {tapToPayAvailable && <Row to="/settings/tap-to-pay" icon="📲" label={TAP_TO_PAY_NAME} />}
-          <Row to="/settings/billing" icon="⭐" label="Plan & billing" hint={planLabel(cloud.plan)} />
+          <Row to="/settings/payments" icon={<CreditCard />} label="Card payments" />
+          {tapToPayAvailable && <Row to="/settings/tap-to-pay" icon={<Nfc />} label={TAP_TO_PAY_NAME} />}
+          <Row to="/settings/billing" icon={<Crown />} label="Plan & billing" hint={planLabel(cloud.plan)} />
         </div>
 
         <div className="set-group">
           <h3>Team & app</h3>
-          <Row to="/settings/team" icon="👥" label="Team" />
-          {cloud.isAdmin && <button className="set-row" onClick={startTechPreview}><span className="set-ico">👁</span><span className="set-text"><span>Preview technician app</span></span><span className="set-chev">›</span></button>}
-          <Row to="?s=backup" icon="💾" label="Backup" />
-          {isAdminOfSpannr && <Row to="/admin" icon="🛠" label="Spannr admin" />}
-          {cloud.isAdmin && <Row to="/settings/refer" icon="🎁" label="Refer a mechanic" hint="Give a month, get a month" />}
-          <Row to="/settings/help" icon="❓" label="Help & support" hint="Quick answers, email us" />
-          <Row to="?s=account" icon="⚙️" label="Account" hint="Sign out, close account" />
+          <Row to="/settings/team" icon={<Users />} label="Team" />
+          {cloud.isAdmin && <button className="set-row" onClick={startTechPreview}><span className="set-ico"><Eye /></span><span className="set-text"><span>Preview technician app</span></span><span className="set-chev">›</span></button>}
+          <Row to="?s=backup" icon={<Save />} label="Backup" />
+          {isAdminOfSpannr && <Row to="/admin" icon={<ShieldCheck />} label="Spannr admin" />}
+          {cloud.isAdmin && <Row to="/settings/refer" icon={<Gift />} label="Refer a mechanic" hint="Give a month, get a month" />}
+          <Row to="/settings/help" icon={<CircleHelp />} label="Help & support" hint="Quick answers, email us" />
+          <Row to="?s=account" icon={<UserCog />} label="Account" hint="Sign out, close account" />
         </div>
 
         {/* Only shows in a browser where Spannr isn't installed yet (never inside the iPhone app). */}

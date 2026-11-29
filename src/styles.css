@@ -906,3 +906,7 @@ button.stat { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 .profit-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .profit-row { display: flex; gap: 8px; align-items: center; }
 .profit-row .unit-in, .job-profit .unit-in { width: 96px; flex: none; min-height: 36px; padding: 6px 8px; }
+
+/* Settings icons: the same line icons as the bottom bar */
+.set-ico { display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+.set-ico svg { width: 20px; height: 20px; stroke-width: 1.9; }
