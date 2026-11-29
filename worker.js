@@ -42,6 +42,14 @@ export default {
         return Response.redirect(`https://app.spannr.au${url.pathname}${url.search}`, 302);
       }
     }
+    // Live updates for the phone app: it checks this from inside the app (a different origin), so allow that, and never cache it.
+    if (url.pathname === '/app-version.json') {
+      const r = await env.ASSETS.fetch(request);
+      const h = new Headers(r.headers);
+      h.set('Access-Control-Allow-Origin', '*');
+      h.set('Cache-Control', 'no-store');
+      return new Response(r.body, { status: r.status, headers: h });
+    }
     return env.ASSETS.fetch(request);
   },
 };

@@ -12,6 +12,10 @@ const config: CapacitorConfig = {
   android: {
     allowMixedContent: false,
   },
+  plugins: {
+    // Live updates: the app checks app.spannr.au itself (src/liveUpdate.ts), no Capgo cloud.
+    CapacitorUpdater: { autoUpdate: false, appReadyTimeout: 15000 },
+  },
 };
 
 export default config;

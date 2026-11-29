@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import { isNative } from './native';
+import { liveUpdate } from './liveUpdate';
 import './styles.css';
 import { rememberReferral } from './pages/Refer';
 
@@ -11,6 +12,7 @@ rememberReferral();
 
 // The web app works offline through a service worker; the native app already has its files on the phone.
 if (!isNative) registerSW({ immediate: true });
+else void liveUpdate();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
