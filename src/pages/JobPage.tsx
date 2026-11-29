@@ -1,3 +1,4 @@
+import JobProfit from '../components/JobProfit';
 import ScanInvoice from '../ai/ScanInvoice';
 import AddressInput from '../components/AddressInput';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -76,7 +77,7 @@ export default function JobPage() {
   const [params, setParams] = useSearchParams();
   const tab = (params.get('tab') as Tab) || 'details';
   const settings = useSettings();
-  const { team, can, userId, memberName } = useCloud();
+  const { team, can, userId, memberName, isAdmin } = useCloud();
   const [job, setJob] = useState<Job | null | undefined>(undefined);
   const [signing, setSigning] = useState(false);
   const [sentCount, setSentCount] = useState(0);
@@ -455,6 +456,7 @@ export default function JobPage() {
             )}
             <LineItems items={job.lineItems} onChange={(lineItems) => update({ lineItems })}
               labourRate={settings.labourRate} gst={settings.gstRegistered} />
+            {isAdmin && <JobProfit job={job} update={update} />}
             {job.status !== 'paid' && <ScanInvoice gst={settings.gstRegistered} onAdd={(lines) => update({ lineItems: [...job.lineItems, ...lines] })} />}
           </section>
           <div className="row wrap">

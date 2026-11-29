@@ -900,3 +900,9 @@ button.stat { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 .scan-row.off { opacity: .5; }
 .scan-row .grow { flex: 1 1 180px; min-width: 0; }
 .scan-invoice .unit-in { width: 84px; flex: none; min-height: 36px; padding: 6px 8px; }
+
+/* Profit on a job */
+.job-profit { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.profit-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.profit-row { display: flex; gap: 8px; align-items: center; }
+.profit-row .unit-in, .job-profit .unit-in { width: 96px; flex: none; min-height: 36px; padding: 6px 8px; }

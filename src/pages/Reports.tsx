@@ -1,3 +1,4 @@
+import { jobProfit } from '../profit';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -37,6 +38,7 @@ export default function Reports() {
   const vehicles = useLiveQuery(() => db.vehicles.toArray(), []) ?? [];
   const jobs = useLiveQuery(() => db.jobs.toArray(), []) ?? [];
   const customers = useLiveQuery(() => db.customers.toArray(), []) ?? [];
+  const stockList = useLiveQuery(() => db.stock.toArray(), []) ?? [];
 
   const r = useMemo(() => {
     const rg = range(period);
@@ -52,6 +54,12 @@ export default function Reports() {
     const parts = paid.reduce((s, j) => s + j.lineItems.filter((l) => l.type === 'part').reduce((t, l) => t + l.qty * l.unitPrice, 0), 0);
     // Everything else (imported jobs' totals, "other" lines), so the breakdown adds up to the total.
     const other = Math.max(0, paidTotal - gst - labour - parts);
+    // Profit: only Spannr jobs (imported ones have no part costs).
+    const stockMap = new Map(stockList.map((x) => [x.id, x]));
+    const pr = paid.filter((j) => !j.imported).map((j) => jobProfit(j, stockMap));
+    const partsCost = pr.reduce((s, p) => s + p.partsCost, 0);
+    const profitSales = pr.reduce((s, p) => s + p.sales, 0);
+    const missingCosts = pr.reduce((s, p) => s + p.missing, 0);
     const invoiced = live.filter((j) => inRange(j.invoicedAt || j.paidAt, rg));
     const owing = live.filter((j) => j.status === 'invoiced');
     const owingTotal = owing.reduce((s, j) => s + total(j).total, 0);
@@ -81,14 +89,14 @@ export default function Reports() {
       });
     }
     return {
-      paid, paidTotal, gst, labour, parts, other, invoiced, owing, owingTotal, overdue, quotes, booked, online, months,
+      paid, paidTotal, gst, labour, parts, other, partsCost, profitSales, missingCosts, stockMap, invoiced, owing, owingTotal, overdue, quotes, booked, online, months,
       avg: paid.length ? paidTotal / paid.length : 0,
       byMethod: [...byMethod].sort((a, b) => b[1] - a[1]),
       byCustomer: [...byCustomer].sort((a, b) => b[1] - a[1]).slice(0, 5),
       byTech: [...byTech].sort((a, b) => b[1] - a[1]),
       byWork: [...byWork].sort((a, b) => b[1] - a[1]).slice(0, 6),
     };
-  }, [jobs, customers, period, basis, settings.gstRegistered, settings.paymentTermsDays]);
+  }, [jobs, customers, stockList, period, basis, settings.gstRegistered, settings.paymentTermsDays]);
 
   if (!isAdmin) return (<><PageHeader back title="Reports" /><p className="muted">Reports are for the owner and admins.</p></>);
   const max = Math.max(1, ...r.months.map((m) => m.total));
@@ -101,7 +109,7 @@ export default function Reports() {
       const t = typeof v === 'number' ? v.toFixed(2) : v;
       return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
     };
-    const head = ['Invoice date', 'Paid date', 'Job #', 'Customer', 'Rego', 'Work', 'Ex GST', 'GST', 'Total', 'Status', 'Paid by', 'Source'];
+    const head = ['Invoice date', 'Paid date', 'Job #', 'Customer', 'Rego', 'Work', 'Ex GST', 'GST', 'Total', 'Status', 'Paid by', 'Source', 'Parts cost', 'Profit'];
     const rows = [...r.paid]
       .sort((a, b) => (a.invoicedAt || a.paidAt).localeCompare(b.invoicedAt || b.paidAt))
       .map((j) => {
@@ -111,10 +119,11 @@ export default function Reports() {
           vehicles.find((v) => v.id === j.vehicleId)?.rego ?? '', j.title, t.subtotal, t.gst, t.total,
           j.status === 'paid' ? 'Paid' : 'Owing', j.status === 'paid' ? PAYMENT_LABEL[j.paymentMethod || 'other'] ?? 'Other' : '',
           j.imported ?? 'Spannr',
+          ...(j.imported ? ['', ''] : (() => { const p = jobProfit(j, r.stockMap); return [p.partsCost, p.profit]; })()),
         ];
       });
-    const sum = (i: number) => rows.reduce((t, row) => t + (row[i] as number), 0);
-    const lines = [head, ...rows, ['Total', '', '', '', '', `${rows.length} jobs`, sum(6), sum(7), sum(8), '', '', '']]
+    const sum = (i: number) => rows.reduce((t, row) => t + (Number(row[i]) || 0), 0);
+    const lines = [head, ...rows, ['Total', '', '', '', '', `${rows.length} jobs`, sum(6), sum(7), sum(8), '', '', '', sum(12), sum(13)]]
       .map((row) => row.map(cell).join(','));
     const csv = '\uFEFF' + lines.join('\r\n'); // BOM so Excel reads it as UTF-8
     const a = document.createElement('a');
@@ -175,6 +184,20 @@ export default function Reports() {
             <tr><td>GST collected</td><td>{money(r.gst)}</td></tr>
             <tr className="total"><td>{basis === 'paid' ? 'Total paid' : 'Total invoiced'}</td><td>{money(r.paidTotal)}</td></tr>
           </tbody></table>
+          {isAdmin && r.profitSales > 0 && (
+            <>
+              <h3 style={{ marginTop: 14 }}>Profit</h3>
+              <table className="report-table"><tbody>
+                <tr><td>Sales (ex GST)</td><td>{money(r.profitSales)}</td></tr>
+                <tr><td>Parts cost (ex GST)</td><td>– {money(r.partsCost)}</td></tr>
+                <tr className="total"><td>Gross profit</td><td>{money(r.profitSales - r.partsCost)}</td></tr>
+              </tbody></table>
+              <p className="small muted" style={{ margin: '4px 0 0' }}>
+                Sales less what the parts cost you (labour is your time, so it's all profit here). Imported jobs aren't included.
+                {r.missingCosts > 0 && ` ${r.missingCosts} part line${r.missingCosts === 1 ? ' has' : 's have'} no cost yet, so real profit is lower – scan the supplier invoice or add the cost on the job.`}
+              </p>
+            </>
+          )}
           {r.byMethod.length > 0 && (
             <table className="report-table"><tbody>
               {r.byMethod.map(([m, v]) => <tr key={m}><td>{m === 'unpaid' ? 'Not paid yet' : PAYMENT_LABEL[m] ?? 'Other'}</td><td>{money(v)}</td></tr>)}
