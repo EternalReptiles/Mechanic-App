@@ -1,3 +1,5 @@
+import { lastUpdateStatus, liveUpdate, runningVersion } from '../liveUpdate';
+import { isNative } from '../native';
 import InstallApp from '../components/InstallApp';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -261,7 +263,31 @@ export default function SettingsPage() {
       </section>}
 
       {show('account') && <CloseAccount />}
-      <p className="small muted" style={{ textAlign: 'center', marginTop: 24 }}>Spannr version {__BUILD_ID__.slice(6, 8)}/{__BUILD_ID__.slice(4, 6)} {__BUILD_ID__.slice(8, 10)}:{__BUILD_ID__.slice(10, 12)} UTC</p>
+      <AppVersion />
     </>
+  );
+}
+
+/** Bottom of Settings: which version is running, and (in the phone app) a manual update check. */
+function AppVersion() {
+  const [running, setRunning] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { void runningVersion().then(setRunning); }, []);
+  const last = lastUpdateStatus();
+  const nice = (v: string) => (/^\d{14}/.test(v) ? `${v.slice(6, 8)}/${v.slice(4, 6)} ${v.slice(8, 10)}:${v.slice(10, 12)} UTC${v.slice(14)}` : v);
+  return (
+    <div className="small muted" style={{ textAlign: 'center', marginTop: 24 }}>
+      <div>Spannr version {nice(running || __BUILD_ID__)}</div>
+      {isNative && (
+        <>
+          {last && <div>Last update check {new Date(last.at).toLocaleString('en-AU')}: {last.result}</div>}
+          <button className="link small" disabled={busy} onClick={async () => { setBusy(true); setMsg(await liveUpdate(true)); setBusy(false); }}>
+            {busy ? 'Checking…' : 'Check for updates now'}
+          </button>
+          {msg && <div>{msg}</div>}
+        </>
+      )}
+    </div>
   );
 }

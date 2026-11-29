@@ -14,7 +14,8 @@ const config: CapacitorConfig = {
   },
   plugins: {
     // Live updates: the app checks app.spannr.au itself (src/liveUpdate.ts), no Capgo cloud.
-    CapacitorUpdater: { autoUpdate: false, appReadyTimeout: 15000 },
+    // statsUrl/updateUrl/channelUrl '' = nothing is sent to Capgo's servers (they're on by default).
+    CapacitorUpdater: { autoUpdate: false, appReadyTimeout: 15000, statsUrl: '', updateUrl: '', channelUrl: '' },
   },
 };
 
