@@ -918,3 +918,7 @@ h2 .ico, h3 .ico { color: var(--primary); }
 .sync-badge .ico { margin-right: .3em; }
 .ico.spin { animation: ico-spin 1s linear infinite; }
 @keyframes ico-spin { to { transform: rotate(360deg); } }
+
+/* Order parts */
+.parts-order { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.parts-to-add { margin: 0 0 10px; align-items: center; }

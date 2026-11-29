@@ -1,3 +1,4 @@
+import PartsOrder, { PartsToAdd } from '../components/PartsOrder';
 import Ico from '../components/Ico';
 import { CalendarCheck, Car, CircleCheck, ClipboardList, FileText, Hand, ListChecks, MapPin, Navigation, Pause, PenLine, Phone, Play, Receipt, Timer, TriangleAlert, Truck, Wrench } from 'lucide-react';
 import JobProfit from '../components/JobProfit';
@@ -451,6 +452,7 @@ export default function JobPage() {
           )}
           <section className="card">
             <h2>Labour &amp; parts</h2>
+            <PartsToAdd job={job} update={update} />
             {billableHours(job) > 0 && !job.lineItems.some((l) => l.timeLine) && (
               <button className="btn small" style={{ marginBottom: 8 }} onClick={() => update({ lineItems: [...job.lineItems, {
                 id: uid(), type: 'labour', description: 'Labour', qty: billableHours(job), unitPrice: settings.labourRate, timeLine: true,
@@ -458,6 +460,7 @@ export default function JobPage() {
             )}
             <LineItems items={job.lineItems} onChange={(lineItems) => update({ lineItems })}
               labourRate={settings.labourRate} gst={settings.gstRegistered} />
+            <PartsOrder job={job} settings={settings} update={update} compact />
             {isAdmin && <JobProfit job={job} update={update} />}
             {job.status !== 'paid' && <ScanInvoice gst={settings.gstRegistered} onAdd={(lines) => update({ lineItems: [...job.lineItems, ...lines] })} />}
           </section>

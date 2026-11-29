@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BarChart3, BookUser, Building2, CalendarCheck, CircleHelp, ClipboardList, CreditCard, Crown, Download, Eye, FileText, Gift, Landmark, ListChecks, MessageSquare, Nfc, Package, Receipt, Save, ShieldCheck, Timer, UserCog, Users, Wrench } from 'lucide-react';
+import { BarChart3, ShoppingCart, BookUser, Building2, CalendarCheck, CircleHelp, ClipboardList, CreditCard, Crown, Download, Eye, FileText, Gift, Landmark, ListChecks, MessageSquare, Nfc, Package, Receipt, Save, ShieldCheck, Timer, UserCog, Users, Wrench } from 'lucide-react';
 import { lastUpdateStatus, liveUpdate, runningVersion } from '../liveUpdate';
 import { isNative } from '../native';
 import InstallApp from '../components/InstallApp';
@@ -103,6 +103,7 @@ export default function SettingsPage() {
             <Row to="?s=pricing" icon={<Receipt />} label="Pricing & invoicing" hint="Labour rate, GST, terms" />
             <Row to="/settings/price-list" icon={<ClipboardList />} label="Price list" />
             <Row to="?s=bank" icon={<Landmark />} label="Bank details" />
+            <Row to="/settings/suppliers" icon={<ShoppingCart />} label="Parts suppliers" hint="Repco Navigator Pro, Burson EzyParts links" />
             <Row to="/stock" icon={<Package />} label="Stock & orders" hint="Parts on hand, purchase orders" />
             <Row to="/statements" icon={<BookUser />} label="Account customers" hint="Fleet & business customers, monthly statements" />
             <Row to="/settings/import" icon={<Download />} label="Import from ServiceM8" hint="Customers, jobs and vehicles" />

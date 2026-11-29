@@ -160,6 +160,10 @@ export interface Job {
   bookedAt?: string;
   /** When the mechanic pressed "Arrived" at the customer's place */
   arrivedAt?: string;
+  /** What was ordered from the supplier for this job (so it gets added to the invoice) */
+  partsOrdered?: string;
+  /** The office has added those parts to the invoice */
+  partsOrderedAdded?: boolean;
   collectedAt?: string;
   /** Time clocked on this job (technician timesheets) */
   timeEntries?: TimeEntry[];
@@ -339,6 +343,8 @@ export interface Settings {
   jobTemplates?: JobTemplate[];
   /** Saved "work done" wording, one per kind of job */
   workNoteTemplates?: WorkNoteTemplate[];
+  /** Parts ordering sites for the "Order parts" buttons (Repco Navigator Pro, Burson EzyParts…) */
+  partsSuppliers?: PartsSupplier[];
   /** IANA time zone used for message times and quiet hours, e.g. "Australia/Sydney" */
   timezone?: string;
   /** Online booking page (app.spannr.au/book/<slug>) */
@@ -348,6 +354,8 @@ export interface Settings {
   /** Getting-started checklist on the dashboard */
   onboarding?: { hidden?: boolean; done?: Record<string, boolean> };
 }
+
+export interface PartsSupplier { id: string; name: string; url: string }
 
 export interface WorkNoteTemplate {
   id: string;

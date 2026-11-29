@@ -1,3 +1,4 @@
+import PartsOrder from '../components/PartsOrder';
 import Ico from '../components/Ico';
 import { Camera, Clock, KeyRound, ListChecks, MapPin, MessageSquare, Navigation, Pause, Phone, Play, User, Wrench } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -137,6 +138,11 @@ export default function TechJob() {
             </div>
           </>
         )}
+      </section>
+
+      <section className="card">
+        <h2>Parts</h2>
+        <PartsOrder job={job} settings={settings} update={update} compact />
       </section>
 
       <section className="card">
