@@ -164,6 +164,8 @@ export interface Job {
   partsOrdered?: string;
   /** The office has added those parts to the invoice */
   partsOrderedAdded?: boolean;
+  /** Supplier invoices a technician scanned, waiting for the office to add to the bill */
+  scannedInvoices?: import('./ai/ScanInvoice').ScannedInvoice[];
   collectedAt?: string;
   /** Time clocked on this job (technician timesheets) */
   timeEntries?: TimeEntry[];

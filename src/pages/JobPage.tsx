@@ -462,6 +462,11 @@ export default function JobPage() {
               labourRate={settings.labourRate} gst={settings.gstRegistered} />
             <PartsOrder job={job} settings={settings} update={update} compact />
             {isAdmin && <JobProfit job={job} update={update} />}
+            {(job.scannedInvoices ?? []).map((si) => (
+              <ScanInvoice key={si.id} gst={settings.gstRegistered} pending={si}
+                onAdd={(lines) => update({ lineItems: [...job.lineItems, ...lines] })}
+                onDismiss={() => update({ scannedInvoices: (job.scannedInvoices ?? []).filter((x) => x.id !== si.id) })} />
+            ))}
             {job.status !== 'paid' && <ScanInvoice gst={settings.gstRegistered} onAdd={(lines) => update({ lineItems: [...job.lineItems, ...lines] })} />}
           </section>
           <div className="row wrap">

@@ -1,3 +1,4 @@
+import ScanInvoice from '../ai/ScanInvoice';
 import PartsOrder from '../components/PartsOrder';
 import Ico from '../components/Ico';
 import { Camera, Clock, KeyRound, ListChecks, MapPin, MessageSquare, Navigation, Pause, Phone, Play, User, Wrench } from 'lucide-react';
@@ -143,6 +144,8 @@ export default function TechJob() {
       <section className="card">
         <h2>Parts</h2>
         <PartsOrder job={job} settings={settings} update={update} compact />
+        <ScanInvoice tech onSend={(si) => update({ scannedInvoices: [...(job.scannedInvoices ?? []), si] })} />
+        {(job.scannedInvoices?.length ?? 0) > 0 && <p className="small muted" style={{ marginBottom: 0 }}>{job.scannedInvoices!.length} scanned invoice{job.scannedInvoices!.length === 1 ? '' : 's'} waiting for the office.</p>}
       </section>
 
       <section className="card">
