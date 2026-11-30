@@ -121,11 +121,12 @@ function invoice(b: Record<string, unknown>) {
   if (!data || data.length > 6_000_000 || !MEDIA.includes(media)) throw new Error('That photo is too big or not a picture – try again.');
   return ask<{
     supplier: string; invoiceNumber: string; readable: boolean; note: string;
-    lines: { description: string; partNumber: string; qty: number; unitCost: number; fee: boolean; litres: number }[];
+    lines: { description: string; partNumber: string; qty: number; unitCost: number; fee: boolean; litres: number; rrp: number }[];
   }>(
     `Read a photo of a parts supplier's invoice or receipt for an Australian mechanic and list the items on it.
 For each item: description (tidy, as the part would appear on the mechanic's invoice to their customer, e.g. "Oil filter Ryco Z411"), partNumber (or ""), qty, and unitCost = the price the mechanic paid for ONE, EXCLUDING GST. If the invoice prices include GST, divide by 1.1. Use the line's discounted / net price if there is one.
-litres = how many litres ONE item holds if it's a fluid sold by volume (engine oil, coolant, ATF, brake fluid etc. – e.g. 5 for a 5L bottle, 1 for 1L), otherwise 0. Mechanics charge fluids per litre.
+rrp = the recommended retail / list price for ONE item INCLUDING GST if the invoice shows one (columns like RRP, Retail, List, Recommended), otherwise 0. Don't confuse it with the mechanic's net/trade price.
+litres = how many litres ONE item holds (look at the description, part number and pack size – e.g. "5L", "5LT", "5 LITRE", "x5L", or a known 5 litre pack) if it's a fluid sold by volume (engine oil, coolant, ATF, brake fluid etc. – e.g. 5 for a 5L bottle, 1 for 1L), otherwise 0. Mechanics charge fluids per litre.
 fee = true for freight, delivery, card surcharges, environmental or tyre levies, rounding and similar non-part charges; otherwise false.
 Don't include subtotals, GST lines or payment lines as items. If the photo isn't an invoice or can't be read, set readable = false and explain in note. Otherwise note is one short sentence for anything the mechanic should double-check (e.g. a blurry price), or "".`,
     [
@@ -134,7 +135,7 @@ Don't include subtotals, GST lines or payment lines as items. If the photo isn't
     ],
     obj({
       supplier: str, invoiceNumber: str, readable: { type: 'boolean' }, note: str,
-      lines: { type: 'array', items: obj({ description: str, partNumber: str, qty: { type: 'number' }, unitCost: { type: 'number' }, fee: { type: 'boolean' }, litres: { type: 'number' } }) },
+      lines: { type: 'array', items: obj({ description: str, partNumber: str, qty: { type: 'number' }, unitCost: { type: 'number' }, fee: { type: 'boolean' }, litres: { type: 'number' }, rrp: { type: 'number' } }) },
     }),
     6000,
   );

@@ -8,15 +8,21 @@ import { aiAssist } from './ai';
 
 type Read = {
   supplier: string; invoiceNumber: string; readable: boolean; note: string;
-  lines: { description: string; partNumber: string; qty: number; unitCost: number; fee: boolean; litres?: number }[];
+  lines: { description: string; partNumber: string; qty: number; unitCost: number; fee: boolean; litres?: number; rrp?: number }[];
 };
 /** A line; fluids (litres > 1) can be charged per litre instead of per bottle. qty/cost/sell are in the current unit. */
-type Row = { on: boolean; description: string; qty: number; cost: number; sell: number; litres: number; perLitre: boolean };
+type Row = { on: boolean; description: string; qty: number; cost: number; sell: number; litres: number; perLitre: boolean; rrp?: number };
 /** A supplier invoice a technician scanned on a job, waiting for the office to add it to the bill. */
 export type ScannedInvoice = { id: string; at: string; by: string; supplier: string; invoiceNumber: string; note: string; rows: Row[] };
 
 const MARKUP_KEY = 'spannr-parts-markup';
 const savedMarkup = () => { try { return Number(localStorage.getItem(MARKUP_KEY)) || 30; } catch { return 30; } };
+const PRICING_KEY = 'spannr-parts-pricing';
+/** Charge the supplier's RRP when the invoice shows one (default), or always cost + markup. */
+const savedPricing = (): 'rrp' | 'markup' => { try { return localStorage.getItem(PRICING_KEY) === 'markup' ? 'markup' : 'rrp'; } catch { return 'rrp'; } };
+/** What to charge for one unit (ex GST): RRP if there is one and that's the choice, otherwise cost + markup. */
+const priceFor = (r: Pick<Row, 'cost' | 'rrp'>, markup: number, pricing: 'rrp' | 'markup') =>
+  round(pricing === 'rrp' && r.rrp ? r.rrp : r.cost * (1 + markup / 100));
 const round = (n: number) => Math.round(n * 100) / 100;
 
 /** Shrinks a photo to something quick to upload (long side 1600px, JPEG). */
@@ -45,8 +51,9 @@ export default function ScanInvoice({ gst = true, onAdd, tech = false, onSend, p
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [markup, setMarkup] = useState(savedMarkup);
+  const [pricing, setPricingState] = useState(savedPricing);
   const [read, setRead] = useState<Pick<Read, 'supplier' | 'invoiceNumber' | 'note'> | null>(pending ?? null);
-  const [rows, setRows] = useState<Row[]>(() => (pending ? pending.rows.map((r) => ({ ...r, sell: round(r.cost * (1 + savedMarkup() / 100)) })) : []));
+  const [rows, setRows] = useState<Row[]>(() => (pending ? pending.rows.map((r) => ({ ...r, sell: priceFor(r, savedMarkup(), savedPricing()) })) : []));
   const [sent, setSent] = useState('');
 
   async function scan(file?: File) {
@@ -68,7 +75,9 @@ export default function ScanInvoice({ gst = true, onAdd, tech = false, onSend, p
           const litres = l.litres && l.litres > 1 ? l.litres : named > 1 && named <= 210 ? named : 0;
           const qty = (l.qty || 1) * (litres || 1);
           const cost = round(l.unitCost / (litres || 1));
-          return { qty, cost, sell: round(cost * (1 + markup / 100)), litres, perLitre: !!litres };
+          // RRP is printed inc GST; job lines are ex GST.
+          const rrp = l.rrp && l.rrp > 0 ? round(l.rrp / 1.1 / (litres || 1)) : 0;
+          return { qty, cost, rrp, sell: priceFor({ cost, rrp }, markup, pricing), litres, perLitre: !!litres };
         })(),
       })));
     } catch (e) {
@@ -82,7 +91,18 @@ export default function ScanInvoice({ gst = true, onAdd, tech = false, onSend, p
   const applyMarkup = (m: number) => {
     setMarkup(m);
     try { localStorage.setItem(MARKUP_KEY, String(m)); } catch { /* ignore */ }
-    setRows(rows.map((r) => ({ ...r, sell: round(r.cost * (1 + m / 100)) })));
+    setRows(rows.map((r) => ({ ...r, sell: priceFor(r, m, pricing) })));
+  };
+  const setPricing = (p: 'rrp' | 'markup') => {
+    setPricingState(p);
+    try { localStorage.setItem(PRICING_KEY, p); } catch { /* ignore */ }
+    setRows(rows.map((r) => ({ ...r, sell: priceFor(r, markup, p) })));
+  };
+  /** Switch a line between per bottle and per litre (size from the invoice, or asked for). */
+  const toPerLitre = (i: number, r: Row) => {
+    const size = r.litres > 1 ? r.litres : Number(prompt('How many litres in one bottle?', '5')) || 0;
+    if (size <= 1) return;
+    setRow(i, { litres: size, perLitre: true, qty: round(r.qty * size), cost: round(r.cost / size), sell: round(r.sell / size), rrp: r.rrp ? round(r.rrp / size) : r.rrp });
   };
   const chosen = rows.filter((r) => r.on);
   const costTotal = chosen.reduce((s, r) => s + r.cost * r.qty, 0);
@@ -109,7 +129,13 @@ export default function ScanInvoice({ gst = true, onAdd, tech = false, onSend, p
       <div className="row between wrap">
         <strong><Ico n={FileText} />{read.supplier || 'Supplier invoice'}{read.invoiceNumber ? ` #${read.invoiceNumber}` : ''}
           {pending && <small className="muted" style={{ fontWeight: 400 }}> · scanned by {pending.by} {new Date(pending.at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}</small>}</strong>
-        {!tech && <label className="small">Markup <input type="number" inputMode="numeric" className="unit-in" value={markup}
+        {!tech && rows.some((r) => r.rrp) && (
+          <div className="seg two scan-unit" style={{ width: '100%' }}>
+            <button type="button" className={pricing === 'rrp' ? 'on solid' : ''} onClick={() => setPricing('rrp')}>Charge RRP</button>
+            <button type="button" className={pricing === 'markup' ? 'on solid' : ''} onClick={() => setPricing('markup')}>Cost + {markup}%</button>
+          </div>
+        )}
+        {!tech && <label className="small">{rows.some((r) => r.rrp) && pricing === 'rrp' ? 'Markup (no RRP)' : 'Markup'} <input type="number" inputMode="numeric" className="unit-in" value={markup}
           onChange={(e) => applyMarkup(Number(e.target.value) || 0)} /> %</label>}
       </div>
       {read.note && <p className="small muted" style={{ margin: '4px 0' }}><Ico n={TriangleAlert} />{read.note}</p>}
@@ -120,18 +146,19 @@ export default function ScanInvoice({ gst = true, onAdd, tech = false, onSend, p
               <input type="checkbox" checked={r.on} aria-label="Add this line" onChange={(e) => setRow(i, { on: e.target.checked })} />
               <input className="grow" value={r.description} aria-label="Description" onChange={(e) => setRow(i, { description: e.target.value })} />
             </div>
-            {r.litres > 1 && (
+            {r.litres > 1 ? (
               <div className="seg two scan-unit">
                 <button type="button" className={!r.perLitre ? 'on solid' : ''} onClick={() => r.perLitre && setRow(i, {
-                  perLitre: false, qty: round(r.qty / r.litres), cost: round(r.cost * r.litres), sell: round(r.sell * r.litres) })}>Per bottle ({r.litres} L)</button>
-                <button type="button" className={r.perLitre ? 'on solid' : ''} onClick={() => !r.perLitre && setRow(i, {
-                  perLitre: true, qty: round(r.qty * r.litres), cost: round(r.cost / r.litres), sell: round(r.sell / r.litres) })}>Per litre</button>
+                  perLitre: false, qty: round(r.qty / r.litres), cost: round(r.cost * r.litres), sell: round(r.sell * r.litres), rrp: r.rrp ? round(r.rrp * r.litres) : r.rrp })}>Per bottle ({r.litres} L)</button>
+                <button type="button" className={r.perLitre ? 'on solid' : ''} onClick={() => !r.perLitre && toPerLitre(i, r)}>Per litre</button>
               </div>
+            ) : (
+              <button type="button" className="link small" style={{ alignSelf: 'flex-start', padding: '4px 0' }} onClick={() => toPerLitre(i, r)}>Sold by the litre? Switch to per litre</button>
             )}
             <div className="scan-nums">
               <label><span>{r.perLitre ? 'Litres' : 'Qty'}</span>
                 <input type="number" inputMode="decimal" step="any" value={r.qty} onChange={(e) => setRow(i, { qty: Number(e.target.value) || 0 })} /></label>
-              {!tech && <label><span>Cost {r.perLitre ? '/ L' : 'each'}</span><output>{money(r.cost)}</output></label>}
+              {!tech && <label><span>Cost {r.perLitre ? '/ L' : 'each'}</span><output>{money(r.cost)}{r.rrp ? <small className="muted">&nbsp;· RRP {money(r.rrp * 1.1)}</small> : null}</output></label>}
               {!tech && <label><span>Charge {r.perLitre ? '/ L' : 'each'} (ex GST)</span>
                 <input type="number" inputMode="decimal" step="0.01" value={r.sell} onChange={(e) => setRow(i, { sell: Number(e.target.value) || 0 })} /></label>}
             </div>
