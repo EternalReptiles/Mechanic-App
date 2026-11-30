@@ -51,7 +51,9 @@ export default function ScanInvoice({ gst, onAdd }: { gst: boolean; onAdd: (line
         description: [l.description, l.partNumber && !l.description.includes(l.partNumber) ? `(${l.partNumber})` : ''].filter(Boolean).join(' '),
         // Fluids are charged per litre: 1 × 5 L bottle at $156.20 → 5 L at $31.24 a litre.
         ...(() => {
-          const litres = l.litres && l.litres > 1 ? l.litres : 0;
+          // From the AI, or worked out from the name ("5L", "5 Litre", "20LT").
+          const named = Number((`${l.description} ${l.partNumber}`.match(/(\d+(?:\.\d+)?)\s*(?:l|lt|ltr|litres?|liters?)\b/i) ?? [])[1]) || 0;
+          const litres = l.litres && l.litres > 1 ? l.litres : named > 1 && named <= 210 ? named : 0;
           const qty = (l.qty || 1) * (litres || 1);
           const cost = round(l.unitCost / (litres || 1));
           return { qty, cost, sell: round(cost * (1 + markup / 100)), litres, perLitre: !!litres };
