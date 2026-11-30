@@ -3,7 +3,8 @@ import { uid } from './utils';
 
 const rating = (label: string): InspectionTemplateItem => ({ label, kind: 'rating' });
 const pads = (label: string): InspectionTemplateItem => ({ label, kind: 'measure', unit: 'mm', positions: ['L', 'R'], thresholds: { urgentBelow: 3, soonBelow: 5 } });
-const rotors = (label: string): InspectionTemplateItem => ({ label, kind: 'measure', unit: 'mm', positions: ['L', 'R'] });
+// Rotors: just OK / Soon / Urgent (no measurement).
+const rotors = (label: string): InspectionTemplateItem => ({ label, kind: 'rating' });
 const BATTERY: InspectionTemplateItem = { label: 'Battery test', kind: 'battery' };
 const TREAD: InspectionTemplateItem = { label: 'Tyre tread', kind: 'measure', unit: 'mm', positions: ['FL', 'FR', 'RL', 'RR'], thresholds: { urgentBelow: 1.5, soonBelow: 3 } };
 
