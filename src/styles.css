@@ -922,3 +922,10 @@ h2 .ico, h3 .ico { color: var(--primary); }
 /* Order parts */
 .parts-order { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
 .parts-to-add { margin: 0 0 10px; align-items: center; }
+
+.scan-row { flex-direction: column; align-items: stretch; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.scan-unit { margin: 6px 0 0; }
+.scan-nums { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; margin-top: 6px; }
+.scan-nums label { display: flex; flex-direction: column; gap: 2px; font-size: .78rem; color: var(--muted); }
+.scan-nums input { min-height: 38px; padding: 6px 8px; width: 100%; }
+.scan-nums output { min-height: 38px; display: flex; align-items: center; color: var(--text); font-size: .95rem; }

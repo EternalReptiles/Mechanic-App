@@ -121,10 +121,11 @@ function invoice(b: Record<string, unknown>) {
   if (!data || data.length > 6_000_000 || !MEDIA.includes(media)) throw new Error('That photo is too big or not a picture – try again.');
   return ask<{
     supplier: string; invoiceNumber: string; readable: boolean; note: string;
-    lines: { description: string; partNumber: string; qty: number; unitCost: number; fee: boolean }[];
+    lines: { description: string; partNumber: string; qty: number; unitCost: number; fee: boolean; litres: number }[];
   }>(
     `Read a photo of a parts supplier's invoice or receipt for an Australian mechanic and list the items on it.
 For each item: description (tidy, as the part would appear on the mechanic's invoice to their customer, e.g. "Oil filter Ryco Z411"), partNumber (or ""), qty, and unitCost = the price the mechanic paid for ONE, EXCLUDING GST. If the invoice prices include GST, divide by 1.1. Use the line's discounted / net price if there is one.
+litres = how many litres ONE item holds if it's a fluid sold by volume (engine oil, coolant, ATF, brake fluid etc. – e.g. 5 for a 5L bottle, 1 for 1L), otherwise 0. Mechanics charge fluids per litre.
 fee = true for freight, delivery, card surcharges, environmental or tyre levies, rounding and similar non-part charges; otherwise false.
 Don't include subtotals, GST lines or payment lines as items. If the photo isn't an invoice or can't be read, set readable = false and explain in note. Otherwise note is one short sentence for anything the mechanic should double-check (e.g. a blurry price), or "".`,
     [
@@ -133,7 +134,7 @@ Don't include subtotals, GST lines or payment lines as items. If the photo isn't
     ],
     obj({
       supplier: str, invoiceNumber: str, readable: { type: 'boolean' }, note: str,
-      lines: { type: 'array', items: obj({ description: str, partNumber: str, qty: { type: 'number' }, unitCost: { type: 'number' }, fee: { type: 'boolean' } }) },
+      lines: { type: 'array', items: obj({ description: str, partNumber: str, qty: { type: 'number' }, unitCost: { type: 'number' }, fee: { type: 'boolean' }, litres: { type: 'number' } }) },
     }),
     6000,
   );

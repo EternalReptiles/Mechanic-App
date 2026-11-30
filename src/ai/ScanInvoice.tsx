@@ -8,9 +8,10 @@ import { aiAssist } from './ai';
 
 type Read = {
   supplier: string; invoiceNumber: string; readable: boolean; note: string;
-  lines: { description: string; partNumber: string; qty: number; unitCost: number; fee: boolean }[];
+  lines: { description: string; partNumber: string; qty: number; unitCost: number; fee: boolean; litres?: number }[];
 };
-type Row = { on: boolean; description: string; qty: number; cost: number; sell: number };
+/** A line; fluids (litres > 1) can be charged per litre instead of per bottle. qty/cost/sell are in the current unit. */
+type Row = { on: boolean; description: string; qty: number; cost: number; sell: number; litres: number; perLitre: boolean };
 
 const MARKUP_KEY = 'spannr-parts-markup';
 const savedMarkup = () => { try { return Number(localStorage.getItem(MARKUP_KEY)) || 30; } catch { return 30; } };
@@ -48,9 +49,13 @@ export default function ScanInvoice({ gst, onAdd }: { gst: boolean; onAdd: (line
       setRows(r.lines.map((l) => ({
         on: !l.fee,
         description: [l.description, l.partNumber && !l.description.includes(l.partNumber) ? `(${l.partNumber})` : ''].filter(Boolean).join(' '),
-        qty: l.qty || 1,
-        cost: round(l.unitCost),
-        sell: round(l.unitCost * (1 + markup / 100)),
+        // Fluids are charged per litre: 1 × 5 L bottle at $156.20 → 5 L at $31.24 a litre.
+        ...(() => {
+          const litres = l.litres && l.litres > 1 ? l.litres : 0;
+          const qty = (l.qty || 1) * (litres || 1);
+          const cost = round(l.unitCost / (litres || 1));
+          return { qty, cost, sell: round(cost * (1 + markup / 100)), litres, perLitre: !!litres };
+        })(),
       })));
     } catch (e) {
       setErr((e as Error).message);
@@ -94,11 +99,25 @@ export default function ScanInvoice({ gst, onAdd }: { gst: boolean; onAdd: (line
       <div className="scan-rows">
         {rows.map((r, i) => (
           <div key={i} className={`scan-row${r.on ? '' : ' off'}`}>
-            <input type="checkbox" checked={r.on} aria-label="Add this line" onChange={(e) => setRow(i, { on: e.target.checked })} />
-            <input className="grow" value={r.description} aria-label="Description" onChange={(e) => setRow(i, { description: e.target.value })} />
-            <input className="unit-in" type="number" step="any" value={r.qty} aria-label="Qty" onChange={(e) => setRow(i, { qty: Number(e.target.value) || 0 })} />
-            <span className="small muted" title="Your cost, ex GST">cost {money(r.cost)}</span>
-            <input className="unit-in" type="number" step="0.01" value={r.sell} aria-label="Sell price ex GST" onChange={(e) => setRow(i, { sell: Number(e.target.value) || 0 })} />
+            <div className="row" style={{ gap: 8, width: '100%' }}>
+              <input type="checkbox" checked={r.on} aria-label="Add this line" onChange={(e) => setRow(i, { on: e.target.checked })} />
+              <input className="grow" value={r.description} aria-label="Description" onChange={(e) => setRow(i, { description: e.target.value })} />
+            </div>
+            {r.litres > 1 && (
+              <div className="seg two scan-unit">
+                <button type="button" className={!r.perLitre ? 'on solid' : ''} onClick={() => r.perLitre && setRow(i, {
+                  perLitre: false, qty: round(r.qty / r.litres), cost: round(r.cost * r.litres), sell: round(r.sell * r.litres) })}>Per bottle ({r.litres} L)</button>
+                <button type="button" className={r.perLitre ? 'on solid' : ''} onClick={() => !r.perLitre && setRow(i, {
+                  perLitre: true, qty: round(r.qty * r.litres), cost: round(r.cost / r.litres), sell: round(r.sell / r.litres) })}>Per litre</button>
+              </div>
+            )}
+            <div className="scan-nums">
+              <label><span>{r.perLitre ? 'Litres' : 'Qty'}</span>
+                <input type="number" inputMode="decimal" step="any" value={r.qty} onChange={(e) => setRow(i, { qty: Number(e.target.value) || 0 })} /></label>
+              <label><span>Cost {r.perLitre ? '/ L' : 'each'}</span><output>{money(r.cost)}</output></label>
+              <label><span>Charge {r.perLitre ? '/ L' : 'each'} (ex GST)</span>
+                <input type="number" inputMode="decimal" step="0.01" value={r.sell} onChange={(e) => setRow(i, { sell: Number(e.target.value) || 0 })} /></label>
+            </div>
           </div>
         ))}
       </div>
@@ -108,7 +127,7 @@ export default function ScanInvoice({ gst, onAdd }: { gst: boolean; onAdd: (line
       </p>
       <div className="row wrap">
         <button className="btn primary grow" disabled={!chosen.length} onClick={() => {
-          onAdd(chosen.map((r) => ({ id: uid(), type: 'part', description: r.description, qty: r.qty, unitPrice: r.sell, cost: r.cost })));
+          onAdd(chosen.map((r) => ({ id: uid(), type: 'part', description: r.perLitre && !/\b(per )?litre|\/ ?L\b/i.test(r.description) ? `${r.description} (per litre)` : r.description, qty: r.qty, unitPrice: r.sell, cost: r.cost })));
           setRead(null); setRows([]);
         }}>Add {chosen.length} to the job</button>
         <button className="btn ghost" onClick={() => { setRead(null); setRows([]); }}>Cancel</button>
