@@ -1,5 +1,5 @@
 import Ico from './Ico';
-import { ClipboardList, Wrench } from 'lucide-react';
+import { ChevronDown, ChevronUp, ClipboardList, Wrench } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from '../db';
@@ -45,6 +45,15 @@ export default function LineItems({
       },
     ]);
 
+  /** Move a line up or down – the quote and invoice print in this order. */
+  const move = (idx: number, dir: -1 | 1) => {
+    const to = idx + dir;
+    if (to < 0 || to >= items.length) return;
+    const next = [...items];
+    [next[idx], next[to]] = [next[to], next[idx]];
+    onChange(next);
+  };
+
   const repairNames = [...new Set(items.map((i) => i.repair?.trim()).filter(Boolean))] as string[];
 
   return (
@@ -52,7 +61,7 @@ export default function LineItems({
       <datalist id="repair-names">
         {repairNames.map((r) => <option key={r} value={r} />)}
       </datalist>
-      {items.map((i) => (
+      {items.map((i, idx) => (
         <div key={i.id} className="line-item">
           <div className="row">
             <select value={i.type} onChange={(e) => set(i.id, { type: e.target.value as LineItemType })}>
@@ -77,6 +86,12 @@ export default function LineItems({
               <NumberInput value={i.unitPrice} onChange={(n) => set(i.id, { unitPrice: n })} />
             </label>
             <span className="line-total">{money(i.qty * i.unitPrice)}</span>
+            {items.length > 1 && (
+              <span className="line-move">
+                <button className="icon-btn" aria-label="Move line up" disabled={idx === 0} onClick={() => move(idx, -1)}><ChevronUp className="ico" style={{ margin: 0 }} /></button>
+                <button className="icon-btn" aria-label="Move line down" disabled={idx === items.length - 1} onClick={() => move(idx, 1)}><ChevronDown className="ico" style={{ margin: 0 }} /></button>
+              </span>
+            )}
             <button className={`icon-btn${i.repair !== undefined ? ' on' : ''}`} aria-label="Group as a repair" title="Group as a repair (for customer approval)"
               onClick={() => set(i.id, { repair: i.repair === undefined ? '' : undefined })}><Ico n={Wrench} /></button>
             <button className="icon-btn danger" aria-label="Remove line"

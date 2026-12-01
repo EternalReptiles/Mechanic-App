@@ -937,3 +937,5 @@ h2 .ico, h3 .ico { color: var(--primary); }
 .wtd-group.done .grow { opacity: .55; text-decoration: line-through; }
 .wtd-group .task-check { flex: none; min-width: 96px; }
 .split-row { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); }
+.line-move { display: inline-flex; gap: 2px; }
+.line-move .icon-btn:disabled { opacity: .3; }
