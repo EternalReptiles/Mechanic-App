@@ -18,13 +18,10 @@ export default function SplitJob({ job, update }: { job: Job; update: (p: Partia
   const lines = job.lineItems.filter((l) => !l.timeLine);
   if (lines.length < 2 || ['invoiced', 'paid', 'cancelled'].includes(job.status)) return null;
 
-  // Tick a whole repair (all its lines) at once when lines are grouped.
+  // One line at a time – parts you're waiting on can be split from the rest of the same repair.
   const toggle = (id: string) => {
-    const l = job.lineItems.find((x) => x.id === id)!;
-    const ids = l.repair ? job.lineItems.filter((x) => x.repair === l.repair).map((x) => x.id) : [id];
     const next = new Set(pick);
-    const on = !pick.has(id);
-    ids.forEach((x) => (on ? next.add(x) : next.delete(x)));
+    if (next.has(id)) next.delete(id); else next.add(id);
     setPick(next);
   };
   const moving = job.lineItems.filter((l) => pick.has(l.id));
@@ -74,6 +71,9 @@ export default function SplitJob({ job, update }: { job: Job; update: (p: Partia
       <p className="small" style={{ margin: '8px 0' }}>
         Stays on this job: {staying.length} line{staying.length === 1 ? '' : 's'} · Moves to a new job: {moving.length}
       </p>
+      {moving.length > 0 && !staying.length && (
+        <p className="small error" style={{ margin: '0 0 8px' }}>Leave at least one line here for today's work – to move the whole job, just change its booking time instead.</p>
+      )}
       <div className="row wrap">
         <button className="btn primary grow" disabled={busy || !moving.length || !staying.length} onClick={() => void split()}>
           {busy ? 'Splitting…' : `Move ${moving.length} to a new job`}
