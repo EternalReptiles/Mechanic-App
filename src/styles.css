@@ -964,3 +964,9 @@ h2 .ico, h3 .ico { color: var(--primary); }
 .tech-odo { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .tech-odo span { font-weight: 600; white-space: nowrap; }
 .tech-odo input { flex: 1; min-width: 0; font-size: 1.05rem; }
+
+/* Line item: qty + price get the full width; move / repair / remove on their own row */
+.line-item .mini input { width: 100%; min-width: 0; }
+.line-item .mini:not(.qty-col) { flex: 1 1 120px; }
+.line-actions { justify-content: flex-end; gap: 4px; margin-top: -2px; }
+.line-actions .line-move { margin-right: auto; }

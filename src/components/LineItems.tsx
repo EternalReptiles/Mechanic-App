@@ -86,6 +86,8 @@ export default function LineItems({
               <NumberInput value={i.unitPrice} onChange={(n) => set(i.id, { unitPrice: n })} />
             </label>
             <span className="line-total">{money(i.qty * i.unitPrice)}</span>
+          </div>
+          <div className="row line-actions">
             {items.length > 1 && (
               <span className="line-move">
                 <button className="icon-btn" aria-label="Move line up" disabled={idx === 0} onClick={() => move(idx, -1)}><ChevronUp className="ico" style={{ margin: 0 }} /></button>
