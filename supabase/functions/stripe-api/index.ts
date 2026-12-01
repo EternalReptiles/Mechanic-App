@@ -179,7 +179,7 @@ async function createInvoice(ctx: Ctx, jobId: string) {
   const { data: existing } = await admin.from('stripe_invoices').select('*')
     .eq('business_id', ctx.businessId).eq('job_id', jobId).order('created_at', { ascending: false });
   const open = (existing ?? []).find((i) => i.status === 'open');
-  if (open && open.total === total) return { id: open.id, url: open.hosted_invoice_url, number: open.number, total, reused: true };
+  if (open && open.total === total) return { id: open.id, url: open.hosted_invoice_url, viewUrl: viewLink(open.view_token), number: open.number, total, reused: true };
   if (open) {
     await stripe.invoices.voidInvoice(open.id, {}, opt);
     await admin.from('stripe_invoices').update({ status: 'void', updated_at: new Date().toISOString() }).eq('id', open.id);
@@ -245,8 +245,12 @@ async function createInvoice(ctx: Ctx, jobId: string) {
     number: fin.number, status: fin.status, total: fin.total, hosted_invoice_url: fin.hosted_invoice_url,
     application_fee: appFee, last_event: 'created',
   });
-  return { id: fin.id, url: fin.hosted_invoice_url, number: fin.number, total: fin.total, emailed: !!cust.email };
+  const { data: saved } = await admin.from('stripe_invoices').select('view_token').eq('id', fin.id).maybeSingle();
+  return { id: fin.id, url: fin.hosted_invoice_url, viewUrl: viewLink(saved?.view_token), number: fin.number, total: fin.total, emailed: !!cust.email };
 }
+
+/** The customer-facing invoice page (full invoice in the business's branding, with Pay now). */
+const viewLink = (token?: string | null) => (token ? `https://app.spannr.au/i/${token}` : undefined);
 
 const PLANS = ['solo', 'pro', 'team', 'business'];
 

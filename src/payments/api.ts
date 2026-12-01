@@ -13,6 +13,8 @@ export interface PaymentsStatus {
 
 export interface StripeInvoiceRow {
   id: string;
+  /** Customer-facing invoice page: app.spannr.au/i/<view_token> */
+  view_token?: string | null;
   number: string | null;
   status: string;
   total: number;

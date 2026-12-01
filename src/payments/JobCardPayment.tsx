@@ -23,12 +23,12 @@ export default function JobCardPayment({ job, customer, businessName, onInvoiced
   const [invoices, setInvoices] = useState<StripeInvoiceRow[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const [sent, setSent] = useState<{ url: string; total: number; receipt?: boolean; number?: string | null } | null>(null);
+  const [sent, setSent] = useState<{ url: string; viewUrl?: string; total: number; receipt?: boolean; number?: string | null } | null>(null);
 
   const load = useCallback(async () => {
     if (!navigator.onLine || !STRIPE_PUBLISHABLE_KEY) return;
     const [{ data }, st] = await Promise.all([
-      supabase.from('stripe_invoices').select('id, number, status, total, hosted_invoice_url, created_at, paid_at')
+      supabase.from('stripe_invoices').select('id, number, status, total, hosted_invoice_url, created_at, paid_at, view_token')
         .eq('business_id', businessId).eq('job_id', job.id).order('created_at', { ascending: false }),
       supabase.from('stripe_accounts').select('card_payments_status').eq('business_id', businessId).maybeSingle(),
     ]);
@@ -46,7 +46,7 @@ export default function JobCardPayment({ job, customer, businessName, onInvoiced
     if (!navigator.onLine) return setErr("You're offline. Sending needs signal.");
     setBusy(true);
     try {
-      const r = await stripeApi<{ url: string; total: number }>('create_invoice', businessId, { jobId: job.id });
+      const r = await stripeApi<{ url: string; viewUrl?: string; total: number }>('create_invoice', businessId, { jobId: job.id });
       setSent(r);
       onInvoiced();
       void load();
@@ -62,7 +62,7 @@ export default function JobCardPayment({ job, customer, businessName, onInvoiced
       <ShareSent
         token=""
         jobId={job.id}
-        link={sent.url}
+        link={sent.viewUrl || sent.url}
         customer={customer}
         message={
           sent.receipt
@@ -105,7 +105,7 @@ export default function JobCardPayment({ job, customer, businessName, onInvoiced
             {LABEL[i.status] ?? i.status} {fmtDateTime(i.paid_at || i.created_at)}
             {i.status === 'open' && i.hosted_invoice_url && <> · <a href={i.hosted_invoice_url} target="_blank" rel="noreferrer">View</a></>}
             {i.status === 'paid' && i.hosted_invoice_url && (
-              <> · <button className="link" onClick={() => setSent({ url: i.hosted_invoice_url!, total: i.total, receipt: true, number: i.number })}>Send receipt</button></>
+              <> · <button className="link" onClick={() => setSent({ url: i.hosted_invoice_url!, viewUrl: i.view_token ? `https://app.spannr.au/i/${i.view_token}` : undefined, total: i.total, receipt: true, number: i.number })}>Send receipt</button></>
             )}
           </span>
         </div>

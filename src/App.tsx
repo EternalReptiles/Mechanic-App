@@ -1,3 +1,4 @@
+import PublicInvoice from './portal/PublicInvoice';
 import CustomerPortal from './portal/CustomerPortal';
 import InstallApp from './components/InstallApp';
 import { NavLink, Route, Routes } from 'react-router-dom';
@@ -166,6 +167,7 @@ export default function App() {
       <Route path="/v/:token" element={<CustomerApproval />} />
       <Route path="/book/:slug" element={<BookingPage />} />
       <Route path="/my/:token" element={<CustomerPortal />} />
+      <Route path="/i/:token" element={<PublicInvoice />} />
       <Route path="*" element={<StaffApp />} />
     </Routes>
   );
