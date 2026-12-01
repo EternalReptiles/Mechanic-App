@@ -16,8 +16,12 @@ export async function printOrPdf(el: HTMLElement | null, name: string, businessI
   }
   if (!el) return;
   if (!navigator.onLine) throw new Error('Making the PDF needs signal.');
-  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas-pro'), import('jspdf')]);
-  const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: 820 });
+  const step = <T,>(what: string, p: Promise<T>, secs = 40) => Promise.race([
+    p.catch((e) => { throw new Error(`Couldn't make the PDF (${what}): ${(e as Error)?.message ?? e}`); }),
+    new Promise<T>((_, bad) => setTimeout(() => bad(new Error(`Making the PDF took too long (${what}). Check your signal and try again.`)), secs * 1000)),
+  ]);
+  const [{ default: html2canvas }, { jsPDF }] = await step('loading', Promise.all([import('html2canvas-pro'), import('jspdf')]));
+  const canvas = await step('drawing the page', html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: 820, imageTimeout: 8000 }));
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
   const margin = 10;
   const pageW = 210 - margin * 2;
@@ -35,12 +39,11 @@ export async function printOrPdf(el: HTMLElement | null, name: string, businessI
   const blob = pdf.output('blob');
   const safe = name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'document';
   const path = `${businessId}/${crypto.randomUUID()}/${safe}.pdf`;
-  const up = await supabase.storage.from('documents').upload(path, blob, { contentType: 'application/pdf' });
+  const up = await step('uploading', supabase.storage.from('documents').upload(path, blob, { contentType: 'application/pdf' }), 60);
   if (up.error) throw new Error(`Couldn't make the PDF: ${up.error.message}`);
-  const { data, error } = await supabase.storage.from('documents').createSignedUrl(path, 7 * 86400);
+  const { data, error } = await step('making the link', supabase.storage.from('documents').createSignedUrl(path, 7 * 86400));
   if (error || !data) throw new Error(`Couldn't open the PDF: ${error?.message ?? 'no link'}`);
-  // Open in Safari / Chrome (links to other sites leave the app), where Print and Share work.
-  const a = document.createElement('a');
-  a.href = data.signedUrl; a.target = '_blank'; a.rel = 'noreferrer';
-  document.body.appendChild(a); a.click(); a.remove();
+  // Open in Safari / Chrome, where Print and Share work. In the app, going to another website hands it
+  // to the phone's browser (a "new window" link can be ignored), and the app stays on this page.
+  window.location.href = data.signedUrl;
 }
