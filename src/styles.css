@@ -954,3 +954,8 @@ h2 .ico, h3 .ico { color: var(--primary); }
 .inv-totals { margin: 10px 0 0 auto; max-width: 280px; }
 .inv-totals > div { display: flex; justify-content: space-between; padding: 3px 0; }
 .inv-totals .grand { font-weight: 800; border-top: 2px solid #0f172a; margin-top: 4px; padding-top: 6px; }
+
+.bank-box { border: 2px solid var(--brand, #f59e0b); border-radius: 14px; padding: 12px 14px; margin: 8px 0 10px; text-align: left; }
+.bank-title { display: block; margin-bottom: 6px; }
+.bank-row { display: grid; grid-template-columns: 96px 1fr auto; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid #e2e8f0; }
+.bank-row:first-of-type { border-top: 0; }

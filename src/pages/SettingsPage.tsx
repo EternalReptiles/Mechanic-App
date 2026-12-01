@@ -248,6 +248,10 @@ export default function SettingsPage() {
         <Field label="Account name"><input value={s.accountName} onChange={text('accountName')} /></Field>
         <Field label="BSB"><input inputMode="numeric" value={s.bsb} onChange={text('bsb')} /></Field>
         <Field label="Account number"><input inputMode="numeric" value={s.accountNumber} onChange={text('accountNumber')} /></Field>
+        <label className="field checkbox wide">
+          <input type="checkbox" checked={!!s.preferBankTransfer} onChange={(e) => setS({ ...s, preferBankTransfer: e.target.checked })} />
+          <span>I prefer bank transfer – show my bank details first on invoices (card payment becomes the backup)</span>
+        </label>
       </section>}
 
       </>)}

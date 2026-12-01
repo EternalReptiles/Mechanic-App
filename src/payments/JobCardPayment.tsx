@@ -3,6 +3,7 @@ import { CreditCard } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCloud } from '../cloud/CloudProvider';
+import { useSettings } from '../hooks';
 import { supabase } from '../cloud/supabase';
 import type { Customer, Job } from '../types';
 import { firstName, fmtDateTime, money } from '../utils';
@@ -19,6 +20,7 @@ export default function JobCardPayment({ job, customer, businessName, onInvoiced
   onPaid?: (paidAt: string) => void;
 }) {
   const { businessId } = useCloud();
+  const settings = useSettings();
   const [status, setStatus] = useState<PaymentsStatus | null>(null);
   const [invoices, setInvoices] = useState<StripeInvoiceRow[]>([]);
   const [busy, setBusy] = useState(false);
@@ -67,7 +69,9 @@ export default function JobCardPayment({ job, customer, businessName, onInvoiced
         message={
           sent.receipt
             ? `Hi ${firstName(customer?.name ?? '')}, thanks for your payment of ${money(sent.total / 100)} to ${businessName} for ${sent.number ?? 'your invoice'}. Your paid invoice:`
-            : `Hi ${firstName(customer?.name ?? '')}, here's your invoice from ${businessName} for ${money(sent.total / 100)}. You can pay by card, Apple Pay or Google Pay:`
+            : settings.preferBankTransfer && settings.bsb && settings.accountNumber
+              ? `Hi ${firstName(customer?.name ?? '')}, here's your invoice from ${businessName} for ${money(sent.total / 100)}. Bank transfer details are on the invoice (or pay by card):`
+              : `Hi ${firstName(customer?.name ?? '')}, here's your invoice from ${businessName} for ${money(sent.total / 100)}. You can pay by card, Apple Pay or Google Pay:`
         }
         subject={sent.receipt ? `Receipt from ${businessName}` : `Invoice from ${businessName}`}
         onDone={() => setSent(null)}

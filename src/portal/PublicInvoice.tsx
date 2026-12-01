@@ -4,7 +4,7 @@ import { supabase } from '../cloud/supabase';
 
 type Inv = {
   business: { name: string; phone: string | null; email: string | null; logo: string | null; brandColor: string | null; address: string | null; abn: string | null;
-    bsb: string | null; accountNumber: string | null; accountName: string | null };
+    bsb: string | null; accountNumber: string | null; accountName: string | null; bankName: string | null; preferBank: boolean };
   customer: { name: string | null; address: string | null };
   vehicle: { rego: string | null; make: string | null; model: string | null; year: string | null } | null;
   odometer: string | null; jobNumber: number; title: string | null; poNumber: string | null; workNotes: string | null;
@@ -32,6 +32,7 @@ export default function PublicInvoice() {
   const b = inv.business;
   const color = b.brandColor && /^#[0-9a-f]{6}$/i.test(b.brandColor) ? b.brandColor : '#f59e0b';
   const due = new Date(new Date(inv.issued).getTime() + inv.dueDays * 86400000);
+  const bank = !!(b.bsb && b.accountNumber);
   const car = inv.vehicle ? [inv.vehicle.rego, [inv.vehicle.year, inv.vehicle.make, inv.vehicle.model].filter(Boolean).join(' ')].filter(Boolean).join(' · ') : '';
 
   return (
@@ -50,10 +51,17 @@ export default function PublicInvoice() {
         {inv.paid
           ? <p className="inv-paid">✓ Paid{inv.paidAt ? ` ${day(inv.paidAt)}` : ''} – thank you!</p>
           : <p className="muted small" style={{ margin: '2px 0 12px' }}>Due {day(due.toISOString())}</p>}
-        {!inv.paid && inv.payUrl && <a className="portal-btn primary inv-pay" href={inv.payUrl}>Pay now – card, Apple Pay or Google Pay</a>}
-        {!inv.paid && b.bsb && b.accountNumber && (
-          <p className="small muted" style={{ marginBottom: 0 }}>Or bank transfer: {b.accountName || b.name} · BSB {b.bsb} · Account {b.accountNumber} · Reference {inv.invoiceNumber ?? inv.jobNumber}</p>
-        )}
+        {!inv.paid && (bank && b.preferBank ? (
+          <>
+            <BankBox inv={inv} />
+            {inv.payUrl && <a className="portal-btn inv-pay" href={inv.payUrl}>Or pay by card, Apple Pay or Google Pay</a>}
+          </>
+        ) : (
+          <>
+            {inv.payUrl && <a className="portal-btn primary inv-pay" href={inv.payUrl}>Pay now – card, Apple Pay or Google Pay</a>}
+            {bank && <p className="small muted" style={{ marginBottom: 0 }}>Or bank transfer: {b.accountName || b.name} · BSB {b.bsb} · Account {b.accountNumber} · Reference {inv.invoiceNumber ?? inv.jobNumber}</p>}
+          </>
+        ))}
       </section>
 
       <section className="portal-card">
@@ -89,6 +97,29 @@ export default function PublicInvoice() {
         {b.email && <div><a href={`mailto:${b.email}`}>{b.email}</a></div>}
         <div className="portal-powered">Powered by <a href="https://spannr.au">Spannr</a></div>
       </footer>
+    </div>
+  );
+}
+
+/** Bank transfer details, big and copyable (when the business prefers bank transfer). */
+function BankBox({ inv }: { inv: Inv }) {
+  const b = inv.business;
+  const ref = inv.invoiceNumber ?? String(inv.jobNumber);
+  const row = (label: string, value: string) => (
+    <div className="bank-row">
+      <span className="muted small">{label}</span>
+      <strong>{value}</strong>
+      <button type="button" className="link small" onClick={() => void navigator.clipboard?.writeText(value.replace(/\s/g, label === 'Account name' ? ' ' : '')).then(() => alert(`${label} copied`))}>Copy</button>
+    </div>
+  );
+  return (
+    <div className="bank-box">
+      <strong className="bank-title">Pay by bank transfer</strong>
+      {row('Account name', b.accountName || b.name)}
+      {b.bankName ? <div className="bank-row"><span className="muted small">Bank</span><strong>{b.bankName}</strong><span /></div> : null}
+      {row('BSB', b.bsb!)}
+      {row('Account', b.accountNumber!)}
+      {row('Reference', ref)}
     </div>
   );
 }

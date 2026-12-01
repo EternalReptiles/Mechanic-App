@@ -325,6 +325,8 @@ export interface Settings {
   website: string;
   logo: string; // data URL
   bankName: string;
+  /** Invoices ask for bank transfer first (card is the backup) */
+  preferBankTransfer?: boolean;
   bsb: string;
   accountNumber: string;
   accountName: string;
