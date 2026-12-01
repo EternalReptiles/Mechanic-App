@@ -970,3 +970,9 @@ h2 .ico, h3 .ico { color: var(--primary); }
 .line-item .mini:not(.qty-col) { flex: 1 1 120px; }
 .line-actions { justify-content: flex-end; gap: 4px; margin-top: -2px; }
 .line-actions .line-move { margin-right: auto; }
+
+/* PDF shown inside the app (when it can't be handed to Safari / the share sheet) */
+.pdf-overlay { position: fixed; inset: 0; z-index: 100; background: #0f172a; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
+.pdf-bar { display: flex; gap: 8px; align-items: center; padding: 8px; color: #fff; }
+.pdf-bar strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+.pdf-overlay iframe { flex: 1; border: 0; background: #fff; width: 100%; }

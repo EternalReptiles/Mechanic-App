@@ -43,7 +43,42 @@ export async function printOrPdf(el: HTMLElement | null, name: string, businessI
   if (up.error) throw new Error(`Couldn't make the PDF: ${up.error.message}`);
   const { data, error } = await step('making the link', supabase.storage.from('documents').createSignedUrl(path, 7 * 86400));
   if (error || !data) throw new Error(`Couldn't open the PDF: ${error?.message ?? 'no link'}`);
-  // Open in Safari / Chrome, where Print and Share work. In the app, going to another website hands it
-  // to the phone's browser (a "new window" link can be ignored), and the app stays on this page.
-  window.location.href = data.signedUrl;
+  await showPdf(data.signedUrl, new File([blob], `${safe}.pdf`, { type: 'application/pdf' }), name);
+}
+
+/**
+ * Shows the finished PDF in the best way this copy of the app can:
+ * 1. Apple's in-app browser (Print + Share buttons) – needs the Browser add-on (app rebuilt since 2 Dec);
+ * 2. the phone's share sheet with the PDF attached (Print, Save to Files, Messages, Mail…);
+ * 3. otherwise, the PDF inside Spannr with a link to copy.
+ */
+async function showPdf(url: string, file: File, name: string) {
+  const { Capacitor } = await import('@capacitor/core');
+  if (Capacitor.isPluginAvailable('Browser')) {
+    const { Browser } = await import('@capacitor/browser');
+    await Browser.open({ url, presentationStyle: 'popover' });
+    return;
+  }
+  try {
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: name });
+      return;
+    }
+  } catch (e) {
+    if ((e as Error)?.name === 'AbortError') return; // they closed the share sheet
+  }
+  showInApp(url, name);
+}
+
+function showInApp(url: string, name: string) {
+  const wrap = document.createElement('div');
+  wrap.className = 'pdf-overlay';
+  wrap.innerHTML = `<div class="pdf-bar"><button class="btn" data-close>✕ Close</button><strong></strong><button class="btn primary" data-copy>Copy link</button></div><iframe title="PDF"></iframe>`;
+  wrap.querySelector('strong')!.textContent = name;
+  (wrap.querySelector('iframe') as HTMLIFrameElement).src = url;
+  wrap.querySelector('[data-close]')!.addEventListener('click', () => wrap.remove());
+  wrap.querySelector('[data-copy]')!.addEventListener('click', () => {
+    void navigator.clipboard?.writeText(url).then(() => alert('Link copied – paste it into Safari, a text or an email.'));
+  });
+  document.body.appendChild(wrap);
 }
