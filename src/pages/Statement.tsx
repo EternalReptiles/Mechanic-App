@@ -1,7 +1,9 @@
+import { printOrPdf } from '../pdf';
+import { useCloud } from '../cloud/CloudProvider';
 import Ico from '../components/Ico';
 import { Mail } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { brandVars } from '../brand';
 import { Empty, goBack, PageHeader } from '../components/ui';
@@ -15,6 +17,9 @@ const monthStart = (y: number, m: number) => new Date(y, m, 1);
 
 /** Statement for an account customer: what's owing (with how overdue), and this month's invoices and payments. */
 export default function Statement() {
+  const docRef = useRef<HTMLElement>(null);
+  const { businessId } = useCloud();
+  const [pdfBusy, setPdfBusy] = useState(false);
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const s = useSettings();
@@ -50,11 +55,9 @@ export default function Statement() {
   const monthName = st.from.toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
   const docName = `Statement ${monthName} - ${customer.name}`;
 
-  function print() {
-    const prev = document.title;
-    document.title = docName;
-    window.print();
-    document.title = prev;
+  async function print() {
+    setPdfBusy(true);
+    try { await printOrPdf(docRef.current, docName, businessId); } catch (e) { alert((e as Error).message); } finally { setPdfBusy(false); }
   }
   const email = customer.account?.billingEmail || customer.email;
   const mail = email
@@ -73,7 +76,7 @@ export default function Statement() {
         {mail && <a className="btn" href={mail}><Ico n={Mail} />Email</a>}
       </div>
 
-      <article className="doc statement" style={brandVars(s.brandColor)}>
+      <article ref={docRef} className="doc statement" style={brandVars(s.brandColor)}>
         <header className="doc-head">
           <div>
             {s.logo && <img src={s.logo} alt="" className="doc-logo" />}

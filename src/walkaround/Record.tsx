@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { printOrPdf } from '../pdf';
+import { useCloud } from '../cloud/CloudProvider';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { goBack } from '../components/ui';
 import { brandVars } from '../brand';
@@ -10,12 +12,20 @@ const dt = (s: string | null) => (s ? new Date(s).toLocaleString('en-AU', { date
 
 /** Printable proof of what the customer was shown and what they approved/declined. */
 export default function Record() {
+  const docRef = useRef<HTMLElement>(null);
+  const { businessId } = useCloud();
+  const [pdfBusy, setPdfBusy] = useState(false);
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const [w, setW] = useState<WalkRecord | null | undefined>(undefined);
   useEffect(() => {
     supabase.from('walkarounds').select('*').eq('id', id).maybeSingle().then(({ data }) => setW((data as WalkRecord) ?? null));
   }, [id]);
+  async function print() {
+    setPdfBusy(true);
+    try { await printOrPdf(docRef.current, `${w ? KIND_LABEL[w.kind] : 'Record'}${w?.content.jobNumber ? ` #${w.content.jobNumber}` : ''}`, businessId); }
+    catch (e) { alert((e as Error).message); } finally { setPdfBusy(false); }
+  }
   if (w === undefined) return <p className="empty">Loading…</p>;
   if (w === null) return <p className="empty">Record not found (are you online?).</p>;
   const c = w.content;
@@ -37,9 +47,9 @@ export default function Record() {
     <div className="doc-page">
       <div className="doc-toolbar no-print">
         <button className="btn" onClick={() => goBack(navigate, w?.job_id ? `/jobs/${w.job_id}` : '/')}>← Back</button>
-        <button className="btn primary" onClick={() => window.print()}>Print / Save PDF</button>
+        <button className="btn primary" disabled={pdfBusy} onClick={() => void print()}>{pdfBusy ? 'Making PDF…' : 'Print / Save PDF'}</button>
       </div>
-      <article className="doc" style={brandVars(c.business.brandColor)}>
+      <article ref={docRef} className="doc" style={brandVars(c.business.brandColor)}>
         <header className="doc-head">
           <div>
             {c.business.logo && <img src={c.business.logo} alt="" className="doc-logo" />}

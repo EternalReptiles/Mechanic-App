@@ -1,4 +1,7 @@
+import { printOrPdf } from '../pdf';
+import { useCloud } from '../cloud/CloudProvider';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { goBack } from '../components/ui';
 import { brandVars } from '../brand';
@@ -34,6 +37,9 @@ function InspectionTable({ items, onlyFlagged }: { items: CheckItem[]; onlyFlagg
 }
 
 export default function DocumentView() {
+  const docRef = useRef<HTMLElement>(null);
+  const { businessId } = useCloud();
+  const [pdfBusy, setPdfBusy] = useState(false);
   const { id = '', docType } = useParams();
   const navigate = useNavigate();
   const s = useSettings();
@@ -70,22 +76,20 @@ export default function DocumentView() {
     }
   }
 
-  function print() {
-    const prev = document.title;
-    document.title = docName; // becomes the default PDF file name
-    window.print();
-    document.title = prev;
+  async function print() {
+    setPdfBusy(true);
+    try { await printOrPdf(docRef.current, docName, businessId); } catch (e) { alert((e as Error).message); } finally { setPdfBusy(false); }
   }
 
   return (
     <div className="doc-page">
       <div className="doc-toolbar no-print">
         <button className="btn" onClick={() => goBack(navigate, `/jobs/${id}`)}>← Back</button>
-        <button className="btn primary" onClick={print}>Print / Save PDF</button>
+        <button className="btn primary" disabled={pdfBusy} onClick={() => void print()}>{pdfBusy ? 'Making PDF…' : 'Print / Save PDF'}</button>
         <button className="btn" onClick={share}>Share</button>
       </div>
 
-      <article className="doc" style={brandVars(s.brandColor)}>
+      <article ref={docRef} className="doc" style={brandVars(s.brandColor)}>
         <header className="doc-head">
           <div>
             {s.logo && <img src={s.logo} alt="" className="doc-logo" />}
