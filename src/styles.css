@@ -207,7 +207,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 .doc section { margin-bottom: 18px; }
 .doc-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-bottom: 3px solid #0f172a; padding-bottom: 16px; margin-bottom: 18px; }
 .doc-head h2 { margin: 6px 0 4px; }
-.doc-logo { max-height: 70px; max-width: 200px; }
+.doc-logo { max-height: 110px; max-width: 300px; object-fit: contain; }
 .doc-meta { text-align: right; }
 .doc-meta h1 { font-size: 1.7rem; text-transform: uppercase; letter-spacing: 1px; justify-content: flex-end; margin-bottom: 6px; }
 .doc-meta span { color: #64748b; display: inline-block; min-width: 60px; }
@@ -800,7 +800,7 @@ button.stat { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 .portal a { color: inherit; }
 .portal .muted { color: #64748b; }
 .portal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 12px; border-bottom: 3px solid var(--brand); }
-.portal-logo { max-height: 52px; max-width: 180px; object-fit: contain; }
+.portal-logo { max-height: 76px; max-width: 240px; object-fit: contain; }
 .portal-name { font-size: 1.2rem; }
 .portal-contact a { text-decoration: none; font-weight: 600; white-space: nowrap; }
 .portal-hi { font-size: 1.6rem; margin: 18px 0 4px; }

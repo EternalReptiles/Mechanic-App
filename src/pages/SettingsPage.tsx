@@ -49,7 +49,7 @@ export default function SettingsPage() {
   function onLogo(file?: File) {
     if (!file) return;
     const r = new FileReader();
-    r.onload = () => setS({ ...s!, logo: r.result as string });
+    r.onload = () => void trimLogo(r.result as string).then((logo) => setS({ ...s!, logo }));
     r.readAsDataURL(file);
   }
 
@@ -297,4 +297,37 @@ function AppVersion() {
       )}
     </div>
   );
+}
+
+/**
+ * Crops the empty (transparent or white) margins off a logo and keeps it a sensible size, so it prints
+ * big on invoices instead of a small mark in the middle of a large square.
+ */
+async function trimLogo(dataUrl: string): Promise<string> {
+  try {
+    const img = new Image();
+    await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = dataUrl; });
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    const { data, width, height } = ctx.getImageData(0, 0, c.width, c.height);
+    let x0 = width, y0 = height, x1 = -1, y1 = -1;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const k = (y * width + x) * 4;
+      const empty = data[k + 3] < 12 || (data[k] > 245 && data[k + 1] > 245 && data[k + 2] > 245);
+      if (!empty) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (x1 < 0) return dataUrl;
+    const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.02);
+    x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(width - 1, x1 + pad); y1 = Math.min(height - 1, y1 + pad);
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    const scale = Math.min(1, 800 / Math.max(w, h));
+    const out = document.createElement('canvas');
+    out.width = Math.round(w * scale); out.height = Math.round(h * scale);
+    out.getContext('2d')!.drawImage(c, x0, y0, w, h, 0, 0, out.width, out.height);
+    return out.toDataURL('image/png');
+  } catch {
+    return dataUrl;
+  }
 }
