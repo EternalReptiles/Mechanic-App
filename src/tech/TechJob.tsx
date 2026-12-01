@@ -70,7 +70,7 @@ export default function TechJob() {
 
   function finish() {
     setErr('');
-    if (vehicle && !String(job!.odometer ?? '').trim()) {
+    if (!String(job!.odometer ?? '').trim()) {
       setErr('Enter the speedo reading (km) at the top of the job first.');
       return;
     }
@@ -90,14 +90,14 @@ export default function TechJob() {
       <section className="card tech-head">
         <span className="rego big">{vehicle?.rego || 'No rego'}</span>
         <div><strong>{[vehicle?.year, vehicle?.make, vehicle?.model].filter(Boolean).join(' ') || 'Vehicle not set'}</strong></div>
-        {vehicle && (
+        {(
           <label className="tech-odo">
             <span>Speedo (km)</span>
-            <input inputMode="numeric" value={job.odometer} placeholder={vehicle.odometer ? `Last: ${Number(vehicle.odometer).toLocaleString('en-AU')}` : 'e.g. 125000'}
+            <input inputMode="numeric" value={job.odometer} placeholder={vehicle?.odometer ? `Last: ${Number(vehicle.odometer).toLocaleString('en-AU')}` : 'e.g. 125000'}
               onChange={(e) => {
                 const odometer = e.target.value.replace(/[^\d]/g, '');
                 update({ odometer, tasks: tasksWithOdometer(job.tasks, odometer) });
-                if (odometer) void db.vehicles.update(vehicle.id, { odometer });
+                if (odometer && vehicle) void db.vehicles.update(vehicle.id, { odometer });
               }} />
           </label>
         )}
