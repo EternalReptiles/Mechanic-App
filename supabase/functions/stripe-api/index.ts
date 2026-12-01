@@ -91,8 +91,10 @@ async function status(ctx: Ctx) {
   if (cardPayments === 'active' && !row.linked) {
     try {
       await syncBranding(ctx.businessId, row.pay_id, row.branding_hash);
+      await admin.from('stripe_accounts').update({ branding_error: null }).eq('business_id', ctx.businessId);
     } catch (e) {
       console.error('branding sync failed', e);
+      await admin.from('stripe_accounts').update({ branding_error: String((e as Error)?.message ?? e).slice(0, 300) }).eq('business_id', ctx.businessId);
     }
   }
   return { connected: true, accountId: row.pay_id, linked: row.linked, cardPayments };
