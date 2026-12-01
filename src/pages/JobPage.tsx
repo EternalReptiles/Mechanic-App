@@ -438,7 +438,10 @@ export default function JobPage() {
         {!can('walkarounds') ? <Upgrade feature="walkarounds" what="Video walk-arounds" /> : <WalkaroundSection
           job={job}
           onAddLines={(lines, walkId) =>
-            update({ lineItems: [...job.lineItems, ...lines], appliedWalkarounds: [...(job.appliedWalkarounds ?? []), walkId] })
+            update({
+              lineItems: [...job.lineItems, ...lines], appliedWalkarounds: [...(job.appliedWalkarounds ?? []), walkId],
+              approvedWork: { at: new Date().toISOString(), repairs: [...new Set(lines.map((l) => l.repair || l.description))].slice(0, 6) },
+            })
           }
         />}
         </>
@@ -498,7 +501,9 @@ export default function JobPage() {
               const dropIds = new Set(declinedRepairs.flatMap((r) => r.lineIds));
               const when = new Date(w.responded_at!).toLocaleDateString('en-AU');
               const note = `Recommended but declined by customer on ${when}: ${declinedRepairs.map((r) => r.title).join(', ')}.`;
+              const approvedRepairs = (w.content.repairs ?? []).filter((r) => qo?.items[r.id] !== 'declined').map((r) => r.title);
               update({
+                ...(qo?.outcome !== 'declined' ? { approvedWork: { at: w.responded_at!, repairs: approvedRepairs.length ? approvedRepairs : [w.content.title || 'the quote'] } } : {}),
                 lineItems: job.lineItems.filter((l) => !dropIds.has(l.id)),
                 workNotes: [job.workNotes.trim(), note].filter(Boolean).join('\n'),
                 appliedWalkarounds: [...(job.appliedWalkarounds ?? []), w.id],

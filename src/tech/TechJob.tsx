@@ -1,3 +1,4 @@
+import WorkToDo from './WorkToDo';
 import ScanInvoice from '../ai/ScanInvoice';
 import PartsOrder from '../components/PartsOrder';
 import Ico from '../components/Ico';
@@ -110,6 +111,7 @@ export default function TechJob() {
         )}
       </section>
       <JobHistory job={job} compact />
+      <WorkToDo job={job} update={update} />
 
       {job.status === 'scheduled' && <button className="btn primary block big" onClick={() => void clockOnPatch(job, userId).then((p) => update({
         ...p, status: 'in_progress', ...(!inWorkshop && !job.arrivedAt ? { arrivedAt: new Date().toISOString() } : {}),
