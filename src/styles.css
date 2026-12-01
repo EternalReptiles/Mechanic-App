@@ -959,3 +959,8 @@ h2 .ico, h3 .ico { color: var(--primary); }
 .bank-title { display: block; margin-bottom: 6px; }
 .bank-row { display: grid; grid-template-columns: 96px 1fr auto; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid #e2e8f0; }
 .bank-row:first-of-type { border-top: 0; }
+
+/* Technician: speedo on every job */
+.tech-odo { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.tech-odo span { font-weight: 600; white-space: nowrap; }
+.tech-odo input { flex: 1; min-width: 0; font-size: 1.05rem; }
