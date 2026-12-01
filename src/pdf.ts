@@ -28,13 +28,16 @@ export async function printOrPdf(el: HTMLElement | null, name: string, businessI
   const pageH = 297 - margin * 2;
   const pxPerMm = canvas.width / pageW;
   const sliceH = Math.floor(pageH * pxPerMm);
+  const pages: string[] = [];
   for (let y = 0, page = 0; y < canvas.height; y += sliceH, page++) {
     const h = Math.min(sliceH, canvas.height - y);
     const part = document.createElement('canvas');
     part.width = canvas.width; part.height = h;
     part.getContext('2d')!.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
     if (page) pdf.addPage();
-    pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin, pageW, h / pxPerMm);
+    const img = part.toDataURL('image/jpeg', 0.92);
+    pages.push(img);
+    pdf.addImage(img, 'JPEG', margin, margin, pageW, h / pxPerMm);
   }
   const blob = pdf.output('blob');
   const safe = name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'document';
@@ -43,7 +46,7 @@ export async function printOrPdf(el: HTMLElement | null, name: string, businessI
   if (up.error) throw new Error(`Couldn't make the PDF: ${up.error.message}`);
   const { data, error } = await step('making the link', supabase.storage.from('documents').createSignedUrl(path, 7 * 86400));
   if (error || !data) throw new Error(`Couldn't open the PDF: ${error?.message ?? 'no link'}`);
-  await showPdf(data.signedUrl, new File([blob], `${safe}.pdf`, { type: 'application/pdf' }), name);
+  await showPdf(data.signedUrl, new File([blob], `${safe}.pdf`, { type: 'application/pdf' }), name, pages);
 }
 
 /**
@@ -52,31 +55,40 @@ export async function printOrPdf(el: HTMLElement | null, name: string, businessI
  * 2. the phone's share sheet with the PDF attached (Print, Save to Files, Messages, Mail…);
  * 3. otherwise, the PDF inside Spannr with a link to copy.
  */
-async function showPdf(url: string, file: File, name: string) {
+async function showPdf(url: string, file: File, name: string, pages: string[]) {
   const { Capacitor } = await import('@capacitor/core');
   if (Capacitor.isPluginAvailable('Browser')) {
     const { Browser } = await import('@capacitor/browser');
     await Browser.open({ url, presentationStyle: 'popover' });
     return;
   }
-  try {
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: name });
-      return;
-    }
-  } catch (e) {
-    if ((e as Error)?.name === 'AbortError') return; // they closed the share sheet
-  }
-  showInApp(url, name);
+  // The share sheet only opens straight after a tap, so it gets its own button on the preview.
+  showInApp(url, name, pages, file);
 }
 
-function showInApp(url: string, name: string) {
+/** The PDF's pages, fitted to the screen, with Share / Print (the phone's share sheet) and Copy link. */
+function showInApp(url: string, name: string, pages: string[], file: File) {
+  const canShare = typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare({ files: [file] }));
   const wrap = document.createElement('div');
   wrap.className = 'pdf-overlay';
-  wrap.innerHTML = `<div class="pdf-bar"><button class="btn" data-close>✕ Close</button><strong></strong><button class="btn primary" data-copy>Copy link</button></div><iframe title="PDF"></iframe>`;
-  wrap.querySelector('strong')!.textContent = name;
-  (wrap.querySelector('iframe') as HTMLIFrameElement).src = url;
+  wrap.innerHTML = `<div class="pdf-bar"><button class="btn" data-close>✕ Close</button><span class="pdf-name"></span>`
+    + (canShare ? `<button class="btn primary" data-share>Share / Print</button>` : '')
+    + `<button class="btn" data-copy>Copy link</button></div><div class="pdf-pages"></div>`;
+  wrap.querySelector('.pdf-name')!.textContent = name;
+  const holder = wrap.querySelector('.pdf-pages')!;
+  for (const src of pages) {
+    const img = document.createElement('img');
+    img.src = src; img.alt = name;
+    holder.appendChild(img);
+  }
   wrap.querySelector('[data-close]')!.addEventListener('click', () => wrap.remove());
+  wrap.querySelector('[data-share]')?.addEventListener('click', () => {
+    navigator.share({ files: [file], title: name }).catch((e: Error) => {
+      if (e?.name === 'AbortError') return;
+      // Some phones can't share files from an app: share the link instead.
+      navigator.share({ title: name, url }).catch(() => undefined);
+    });
+  });
   wrap.querySelector('[data-copy]')!.addEventListener('click', () => {
     void navigator.clipboard?.writeText(url).then(() => alert('Link copied – paste it into Safari, a text or an email.'));
   });
