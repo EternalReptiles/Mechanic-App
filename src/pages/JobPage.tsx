@@ -1,3 +1,4 @@
+import SplitJob from '../components/SplitJob';
 import PartsOrder, { PartsToAdd } from '../components/PartsOrder';
 import Ico from '../components/Ico';
 import { CalendarCheck, Car, CircleCheck, ClipboardList, FileText, Hand, ListChecks, MapPin, Navigation, Pause, PenLine, Phone, Play, Receipt, Timer, TriangleAlert, Truck, Wrench } from 'lucide-react';
@@ -472,6 +473,7 @@ export default function JobPage() {
             ))}
             {job.status !== 'paid' && <ScanInvoice gst={settings.gstRegistered} onAdd={(lines) => update({ lineItems: [...job.lineItems, ...lines] })} />}
           </section>
+          <SplitJob job={job} update={update} />
           <div className="row wrap">
             <Link className="btn grow" to={`/jobs/${job.id}/quote`}><Ico n={FileText} />Quote</Link>
             <Link className="btn grow" to={`/jobs/${job.id}/invoice`}><Ico n={Receipt} />Invoice</Link>
