@@ -978,3 +978,12 @@ h2 .ico, h3 .ico { color: var(--primary); }
 .pdf-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
 .pdf-pages { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
 .pdf-pages img { width: 100%; height: auto; display: block; background: #fff; border-radius: 4px; }
+
+/* Tap to Pay outcome (Apple 5.7: clear approved / declined / timed out) */
+.ttp-result { text-align: center; }
+.ttp-outcome { width: 56px; height: 56px; border-radius: 50%; margin: 6px auto 4px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 800; color: #fff; }
+.ttp-outcome.ok { background: #16a34a; }
+.ttp-outcome.bad { background: #dc2626; }
+.ttp-outcome.muted { background: #64748b; }
+.ttp-outcome-title { display: block; font-size: 1.25rem; }
+.ttp-result .row { justify-content: center; }

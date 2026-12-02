@@ -5,9 +5,10 @@ import { sendFromSpannr } from '../components/SendMessage';
 import { useSettings } from '../hooks';
 import type { Customer, Job } from '../types';
 import { money, totals } from '../utils';
-import { cancelTap, onTapToPayProgress, TAP_TO_PAY_NAME, tapToPayAvailable, tapToPayForJob, type TapPhase } from './terminal';
+import ContactlessIcon from './ContactlessIcon';
+import { cancelTap, isEnabledHere, onTapToPayProgress, TAP_TO_PAY_NAME, tapToPayAvailable, tapToPayForJob, type TapPhase } from './terminal';
 
-type Outcome = { kind: 'approved' | 'declined' | 'cancelled'; text: string; amount: number };
+type Outcome = { kind: 'approved' | 'declined' | 'timedout' | 'cancelled'; text: string; amount: number; receiptUrl?: string | null };
 
 /** Apple's configuration progress while Tap to Pay on iPhone gets ready (required by Apple's review). */
 export function TapToPayProgress() {
@@ -48,29 +49,47 @@ export default function TapToPay({ job, customer, businessName, onPaid }: {
     try {
       const r = await tapToPayForJob(businessId, businessName, job.id, setPhase);
       if (r.status !== 'succeeded') throw new Error('The card was declined – no money was taken.');
-      setOutcome({ kind: 'approved', amount: r.amount ?? cents, text: `Approved – ${money((r.amount ?? cents) / 100)} paid by card. The receipt has been sent to the customer.` });
+      setOutcome({ kind: 'approved', amount: r.amount ?? cents, receiptUrl: r.receiptUrl, text: `${money((r.amount ?? cents) / 100)} paid by card.` });
       onPaid(r.paidAt ?? new Date().toISOString());
     } catch (e) {
       const text = (e as Error).message;
-      setOutcome({ kind: /cancel/i.test(text) ? 'cancelled' : 'declined', amount: cents, text });
+      setOutcome({ kind: /cancel/i.test(text) ? 'cancelled' : /timed? ?out/i.test(text) ? 'timedout' : 'declined', amount: cents, text });
     } finally {
       setPhase(null);
     }
   }
 
-  // Apple 5.10: a digital receipt is available whether the payment was approved or declined.
-  async function sendDeclinedReceipt(channel: 'sms' | 'email') {
-    if (!customer) return;
+  // Apple 5.8: a digital receipt can be sent whatever the outcome (approved, declined or timed out).
+  async function sendReceipt(channel: 'sms' | 'email') {
+    if (!customer || !outcome) return;
     try {
-      const body = `Your card payment of ${money(cents / 100)} to ${businessName || 'us'} for job #${job.number} was declined. No money was taken.`;
-      await sendFromSpannr(businessId, customer.id, job.id, channel, `Payment declined – ${businessName}`, body);
-      setReceipt(`✓ Declined receipt sent by ${channel === 'sms' ? 'text' : 'email'}.`);
+      const amt = money(outcome.amount / 100);
+      const body = outcome.kind === 'approved'
+        ? `Receipt from ${businessName || 'us'}: ${amt} paid by card for job #${job.number}. Thank you!${outcome.receiptUrl ? ` ${outcome.receiptUrl}` : ''}`
+        : `Your card payment of ${amt} to ${businessName || 'us'} for job #${job.number} ${outcome.kind === 'timedout' ? 'timed out' : 'was declined'}. No money was taken.`;
+      await sendFromSpannr(businessId, customer.id, job.id, channel, `${outcome.kind === 'approved' ? 'Receipt' : 'Payment not completed'} – ${businessName}`, body);
+      setReceipt(`✓ Receipt sent by ${channel === 'sms' ? 'text' : 'email'}.`);
     } catch (e) {
       setReceipt((e as Error).message);
     }
   }
+  const receiptButtons = customer && (customer.phone || customer.email) && outcome && outcome.kind !== 'cancelled' && (
+    <div className="row wrap" style={{ marginTop: 8 }}>
+      {customer.phone && <button className="btn small" onClick={() => void sendReceipt('sms')}>Text receipt</button>}
+      {customer.email && <button className="btn small" onClick={() => void sendReceipt('email')}>Email receipt</button>}
+    </div>
+  );
 
-  if (outcome?.kind === 'approved') return <p className="paid-note ttp-result">✓ {outcome.text}</p>;
+  if (outcome?.kind === 'approved')
+    return (
+      <section className="card tap-to-pay ttp-result approved">
+        <div className="ttp-outcome ok">✓</div>
+        <strong className="ttp-outcome-title">Approved</strong>
+        <p style={{ margin: '4px 0' }}>{outcome.text}</p>
+        {receiptButtons}
+        {receipt && <p className="small">{receipt}</p>}
+      </section>
+    );
 
   return (
     <section className="card tap-to-pay">
@@ -93,20 +112,18 @@ export default function TapToPay({ job, customer, businessName, onPaid }: {
         </div>
       ) : (
         <button className="btn primary block big ttp-button" disabled={!job.lineItems.length || total <= 0} onClick={tap}>
-          {TAP_TO_PAY_NAME} · {money(total)}
+          <ContactlessIcon size={22} />
+          <span style={{ marginLeft: 8 }}>{isEnabledHere(businessId) ? `${TAP_TO_PAY_NAME} · ${money(total)}` : `Set up ${TAP_TO_PAY_NAME} & take ${money(total)}`}</span>
         </button>
       )}
 
       {outcome && (
         <div className={`ttp-result ${outcome.kind}`}>
-          <p className="error" style={{ margin: '10px 0 6px' }}>{outcome.kind === 'declined' ? '✕ Declined' : 'Not charged'} – {outcome.text}</p>
-          {outcome.kind === 'declined' && customer && (customer.phone || customer.email) && (
-            <div className="row wrap">
-              {customer.phone && <button className="btn small" onClick={() => void sendDeclinedReceipt('sms')}>Text declined receipt</button>}
-              {customer.email && <button className="btn small" onClick={() => void sendDeclinedReceipt('email')}>Email declined receipt</button>}
-            </div>
-          )}
-          {outcome.kind === 'declined' && (
+          <div className={`ttp-outcome ${outcome.kind === 'cancelled' ? 'muted' : 'bad'}`}>{outcome.kind === 'timedout' ? '⏱' : '✕'}</div>
+          <strong className="ttp-outcome-title">{outcome.kind === 'declined' ? 'Declined' : outcome.kind === 'timedout' ? 'Timed out' : 'Not charged'}</strong>
+          <p className="small" style={{ margin: '4px 0 6px' }}>{outcome.text}</p>
+          {receiptButtons}
+          {outcome.kind !== 'cancelled' && (
             <p className="small muted" style={{ marginBottom: 0 }}>If the card can't be read, send the customer a pay link instead (below).</p>
           )}
           {receipt && <p className="small">{receipt}</p>}

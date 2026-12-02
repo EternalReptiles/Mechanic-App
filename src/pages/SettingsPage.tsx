@@ -1,5 +1,6 @@
+import ContactlessIcon from '../payments/ContactlessIcon';
 import type { ReactNode } from 'react';
-import { BarChart3, ShoppingCart, BookUser, Building2, CalendarCheck, CircleHelp, ClipboardList, CreditCard, Crown, Download, Eye, FileText, Gift, Landmark, ListChecks, MessageSquare, Nfc, Package, Receipt, Save, ShieldCheck, Timer, UserCog, Users, Wrench } from 'lucide-react';
+import { BarChart3, ShoppingCart, BookUser, Building2, CalendarCheck, CircleHelp, ClipboardList, CreditCard, Crown, Download, Eye, FileText, Gift, Landmark, ListChecks, MessageSquare, Package, Receipt, Save, ShieldCheck, Timer, UserCog, Users, Wrench } from 'lucide-react';
 import { lastUpdateStatus, liveUpdate, runningVersion } from '../liveUpdate';
 import { isNative } from '../native';
 import InstallApp from '../components/InstallApp';
@@ -129,7 +130,7 @@ export default function SettingsPage() {
         <div className="set-group">
           <h3>Payments</h3>
           <Row to="/settings/payments" icon={<CreditCard />} label="Card payments" />
-          {tapToPayAvailable && <Row to="/settings/tap-to-pay" icon={<Nfc />} label={TAP_TO_PAY_NAME} />}
+          {tapToPayAvailable && <Row to="/settings/tap-to-pay" icon={<ContactlessIcon size={20} />} label={TAP_TO_PAY_NAME} />}
           <Row to="/settings/billing" icon={<Crown />} label="Plan & billing" hint={planLabel(cloud.plan)} />
         </div>
 

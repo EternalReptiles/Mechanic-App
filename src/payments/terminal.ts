@@ -148,7 +148,43 @@ export async function isAccountLinked(businessId: string): Promise<boolean | nul
 export async function enableTapToPay(businessId: string, businessName: string) {
   await prepareTapToPay(businessId, businessName);
   markEnabled(businessId);
-  await showHowToTap({ quiet: true });
+  await educate();
+}
+
+/** Merchant education right after Tap to Pay is enabled (Apple 4.1): Apple's How to Tap, or Spannr's own guide. */
+export async function educate() {
+  if (await showHowToTap({ quiet: true })) return;
+  await showSpannrGuide();
+}
+
+/** Spannr's own "How to take a payment" screens – used when Apple's guide isn't available on this phone. */
+export function showSpannrGuide(): Promise<void> {
+  const steps: [string, string][] = [
+    ['Get the amount ready', `Open the job's Billing tab and tap "${TAP_TO_PAY_NAME}". The amount to pay is shown on screen.`],
+    ['Customer taps to pay', 'Hold your iPhone so the customer can tap their contactless card, iPhone or Apple Watch near the top of your iPhone, until the check mark appears.'],
+    ['PIN if asked', 'For some cards the customer enters their PIN on your iPhone. Turn the screen towards them and let them enter it privately.'],
+    ['Done', 'You\'ll see Approved or Declined straight away, and can text or email the customer a receipt.'],
+  ];
+  return new Promise((resolve) => {
+    let i = 0;
+    const wrap = document.createElement('div');
+    wrap.className = 'ttp-intro';
+    wrap.setAttribute('role', 'dialog');
+    const draw = () => {
+      const [title, text] = steps[i];
+      wrap.innerHTML = `<div class="ttp-intro-inner"><div class="small muted">How to take a payment · ${i + 1} of ${steps.length}</div>`
+        + `<h1></h1><p></p><button class="btn primary block big" data-next></button></div>`;
+      wrap.querySelector('h1')!.textContent = title;
+      wrap.querySelector('p')!.textContent = text;
+      const btn = wrap.querySelector('[data-next]') as HTMLButtonElement;
+      btn.textContent = i < steps.length - 1 ? 'Next' : 'Got it';
+      btn.onclick = () => {
+        if (i < steps.length - 1) { i++; draw(); } else { wrap.remove(); resolve(); }
+      };
+    };
+    draw();
+    document.body.appendChild(wrap);
+  });
 }
 
 /** Connects quietly in the background (app start / back to the app) so the first tap is instant. */
@@ -174,7 +210,7 @@ export async function tapToPayForJob(businessId: string, businessName: string, j
   const firstTime = !isEnabledHere(businessId);
   await prepareTapToPay(businessId, businessName);
   markEnabled(businessId);
-  if (firstTime) await showHowToTap({ quiet: true });
+  if (firstTime) await educate();
   const pi = await stripeApi<{ clientSecret: string; id: string; amount: number }>('terminal_payment', businessId, { jobId });
   try {
     onPhase('tapping');
