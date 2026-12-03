@@ -64,6 +64,13 @@ export function fillWorkNote(t: WorkNoteTemplate, job: Job, vehicle: Vehicle | u
     makeModel: [vehicle?.make, vehicle?.model].filter(Boolean).join(' ') || 'Vehicle',
     // The logbook service this is, e.g. 89,620 km on the clock → "90,000".
     serviceKm: km ? (Math.round(km / (s.serviceIntervalKm || 10000)) * (s.serviceIntervalKm || 10000) || s.serviceIntervalKm || 10000).toLocaleString('en-AU') : '___',
+    tyrePressure: (() => {
+      const it = (job.checklist ?? []).find((c) => /^tyre pressure/i.test(c.label));
+      const vals = Object.values(it?.readings ?? {}).filter((v): v is number => typeof v === 'number');
+      if (!vals.length) return '38';
+      const lo = Math.min(...vals), hi = Math.max(...vals);
+      return lo === hi ? String(lo) : `${lo}–${hi}`;
+    })(),
     frontBrakes: pads(job, /^front brake/i),
     rearBrakes: pads(job, /^rear brake/i),
     vehicle: [vehicle?.year, vehicle?.make, vehicle?.model].filter(Boolean).join(' ') || 'vehicle',

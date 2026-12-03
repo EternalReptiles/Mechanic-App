@@ -6,6 +6,8 @@ const pads = (label: string): InspectionTemplateItem => ({ label, kind: 'measure
 // Rotors: just OK / Soon / Urgent (no measurement).
 const rotors = (label: string): InspectionTemplateItem => ({ label, kind: 'rating' });
 const BATTERY: InspectionTemplateItem = { label: 'Battery test', kind: 'battery' };
+/** Tyre pressures as set, in psi, per wheel (no automatic rating). */
+const PRESSURES: InspectionTemplateItem = { label: 'Tyre pressures', kind: 'measure', unit: 'psi', positions: ['FL', 'FR', 'RL', 'RR'] };
 const TREAD: InspectionTemplateItem = { label: 'Tyre tread', kind: 'measure', unit: 'mm', positions: ['FL', 'FR', 'RL', 'RR'], thresholds: { urgentBelow: 1.5, soonBelow: 3 } };
 
 /** Standard vehicle inspection (owners can edit it in Settings → Job checklists). */
@@ -21,7 +23,7 @@ export const DEFAULT_INSPECTION: InspectionTemplateItem[] = [
   rotors('Front rotors'),
   rotors('Rear rotors / drums'),
   TREAD,
-  rating('Tyre pressures'),
+  PRESSURES,
   rating('Suspension & steering'),
   rating('Lights & indicators'),
   rating('Wipers & washers'),
@@ -44,7 +46,7 @@ export function normalizeInspection(t?: (string | InspectionTemplateItem)[]): In
     if (/^battery/i.test(label)) out.push(BATTERY);
     else if (/^front brakes$/i.test(label)) out.push(pads('Front brake pads'), rotors('Front rotors'));
     else if (/^rear brakes$/i.test(label)) out.push(pads('Rear brake pads / shoes'), rotors('Rear rotors / drums'));
-    else if (/^tyres/i.test(label)) out.push(TREAD, rating('Tyre pressures'));
+    else if (/^tyres/i.test(label)) out.push(TREAD, PRESSURES);
     else out.push(rating(label));
   }
   return out;
