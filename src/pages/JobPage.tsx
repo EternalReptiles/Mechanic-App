@@ -1,3 +1,4 @@
+import { itemsFromTemplate, normalizeInspection } from '../inspection';
 import SplitJob from '../components/SplitJob';
 import PartsOrder, { PartsToAdd } from '../components/PartsOrder';
 import Ico from '../components/Ico';
@@ -24,7 +25,7 @@ import { autoWorkNotes } from '../workNotes';
 import { syncNow } from '../cloud/sync';
 import Upgrade from '../components/Upgrade';
 import TaskChecklist from '../components/TaskChecklist';
-import { finishJobPatch, missingRequired, odometerFromTasks, previousTasks, tasksFromTemplate, tasksWithOdometer, templatesFor } from '../jobTemplates';
+import { finishJobPatch, includesInspection, missingRequired, odometerFromTasks, previousTasks, tasksFromTemplate, tasksWithOdometer, templatesFor } from '../jobTemplates';
 import JobCardPayment from '../payments/JobCardPayment';
 import { QuickText } from '../components/SendMessage';
 import TextThread from '../messages/TextThread';
@@ -403,7 +404,12 @@ export default function JobPage() {
                 update(km === null ? { tasks } : { tasks, odometer: km });
                 if (km) void updateVehicle({ odometer: km });
               }} />
-              {job.tasks.some((t) => t.mapsTo === 'odometer') && <p className="small muted">Fluids, brakes and tyres go in the vehicle inspection below – no need to enter them twice.</p>}
+              {includesInspection(job.tasksTemplate) && (
+                <div className="merged-inspection">
+                  <h3>Inspection <span className="small muted" style={{ fontWeight: 400 }}>– goes on the customer's report and invoice</span></h3>
+                  <Checklist items={job.checklist ?? []} template={settings.checklistTemplate} onChange={(checklist) => update({ checklist })} />
+                </div>
+              )}
               {!job.finishedAt && (
                 <button className="btn primary block" onClick={() => {
                   const miss = missingRequired(job.tasks);
@@ -420,15 +426,21 @@ export default function JobPage() {
               <p className="small muted" style={{ marginTop: 0 }}>Give the technician a checklist to fill in (with measurements like oil litres).</p>
               <div className="row wrap">
                 {templatesFor(settings.jobTemplates).map((t) => (
-                  <button key={t.id} className="btn" onClick={() => void previousTasks(job.vehicleId, job.id).then((prev) => update({ tasks: tasksFromTemplate(t, job.odometer || '', prev), tasksTemplate: t.name }))}>{t.name}</button>
+                  <button key={t.id} className="btn" onClick={() => void previousTasks(job.vehicleId, job.id).then((prev) => update({
+                    tasks: tasksFromTemplate(t, job.odometer || '', prev), tasksTemplate: t.name,
+                    // A service also starts the vehicle inspection, in the same list.
+                    ...(includesInspection(t.name) && !job.checklist?.length ? { checklist: itemsFromTemplate(normalizeInspection(settings.checklistTemplate)) } : {}),
+                  }))}>{t.name}</button>
                 ))}
               </div>
             </>
           )}
         </section>
         <section className="card">
-          <h2>Vehicle inspection</h2>
-          <Checklist items={job.checklist ?? []} template={settings.checklistTemplate} onChange={(checklist) => update({ checklist })} />
+          {!(job.tasks?.length && includesInspection(job.tasksTemplate)) && <>
+            <h2>Vehicle inspection</h2>
+            <Checklist items={job.checklist ?? []} template={settings.checklistTemplate} onChange={(checklist) => update({ checklist })} />
+          </>}
           {(job.checklist?.length ?? 0) > 0 && (
             <Link className="btn block" to={`/jobs/${job.id}/report`}><Ico n={ClipboardList} />View inspection report</Link>
           )}

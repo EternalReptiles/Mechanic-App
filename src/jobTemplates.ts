@@ -143,3 +143,6 @@ export function finishJobPatch(
     odometer: odo ? String(odo.value) : undefined,
   };
 }
+
+/** Service checklists include the vehicle inspection in the same list (one list to fill in, not two). */
+export const includesInspection = (templateName?: string) => /service|logbook/i.test(templateName ?? '');

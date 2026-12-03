@@ -987,3 +987,6 @@ h2 .ico, h3 .ico { color: var(--primary); }
 .ttp-outcome.muted { background: #64748b; }
 .ttp-outcome-title { display: block; font-size: 1.25rem; }
 .ttp-result .row { justify-content: center; }
+
+.merged-inspection { margin-top: 14px; padding-top: 10px; border-top: 2px solid var(--border); }
+.merged-inspection h3 { margin: 0 0 8px; }
