@@ -1,3 +1,4 @@
+import NumberInput from '../components/NumberInput';
 import Ico from '../components/Ico';
 import { Camera, FileText, Hourglass, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
@@ -72,7 +73,9 @@ export default function ScanInvoice({ gst = true, onAdd, tech = false, onSend, p
         ...(() => {
           // From the AI, or worked out from the name ("5L", "5 Litre", "20LT").
           const named = Number((`${l.description} ${l.partNumber}`.match(/(\d+(?:\.\d+)?)\s*(?:l|lt|ltr|litres?|liters?)\b/i) ?? [])[1]) || 0;
-          const litres = l.litres && l.litres > 1 ? l.litres : named > 1 && named <= 210 ? named : 0;
+          // Only fluids are sold by the litre – never filters, pads or other parts (even if a size got misread).
+          const fluid = /\b(oil|coolant|fluid|atf|cvt|antifreeze|adblue|grease|lubricant|5w|0w|10w|15w|20w|75w|80w|85w)\b/i.test(l.description) && !/filter|cartridge|element|seal|plug|gasket|washer|pump|cap|cooler|sensor/i.test(l.description);
+          const litres = !fluid ? 0 : l.litres && l.litres > 1 ? l.litres : named > 1 && named <= 210 ? named : 0;
           const qty = (l.qty || 1) * (litres || 1);
           const cost = round(l.unitCost / (litres || 1));
           // RRP is printed inc GST; job lines are ex GST.
@@ -152,15 +155,15 @@ export default function ScanInvoice({ gst = true, onAdd, tech = false, onSend, p
                   perLitre: false, qty: round(r.qty / r.litres), cost: round(r.cost * r.litres), sell: round(r.sell * r.litres), rrp: r.rrp ? round(r.rrp * r.litres) : r.rrp })}>Per bottle ({r.litres} L)</button>
                 <button type="button" className={r.perLitre ? 'on solid' : ''} onClick={() => !r.perLitre && toPerLitre(i, r)}>Per litre</button>
               </div>
-            ) : (
+            ) : /filter|cartridge|element|pad|shoe|rotor|disc|seal|plug|gasket|washer|belt|bulb|wiper|battery/i.test(r.description) ? null : (
               <button type="button" className="link small" style={{ alignSelf: 'flex-start', padding: '4px 0' }} onClick={() => toPerLitre(i, r)}>Sold by the litre? Switch to per litre</button>
             )}
             <div className="scan-nums">
               <label><span>{r.perLitre ? 'Litres' : 'Qty'}</span>
-                <input type="number" inputMode="decimal" step="any" value={r.qty} onChange={(e) => setRow(i, { qty: Number(e.target.value) || 0 })} /></label>
+                <NumberInput value={r.qty} onChange={(qty) => setRow(i, { qty })} /></label>
               {!tech && <label><span>Cost {r.perLitre ? '/ L' : 'each'}</span><output>{money(r.cost)}{r.rrp ? <small className="muted">&nbsp;· RRP {money(r.rrp * 1.1)}</small> : null}</output></label>}
               {!tech && <label><span>Charge {r.perLitre ? '/ L' : 'each'} (ex GST)</span>
-                <input type="number" inputMode="decimal" step="0.01" value={r.sell} onChange={(e) => setRow(i, { sell: Number(e.target.value) || 0 })} /></label>}
+                <NumberInput step="0.01" value={r.sell} onChange={(sell) => setRow(i, { sell })} /></label>}
             </div>
           </div>
         ))}
