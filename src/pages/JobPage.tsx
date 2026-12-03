@@ -40,6 +40,7 @@ import AiNotes from '../ai/AiNotes';
 import AiQuote from '../ai/AiQuote';
 import { billableHours, clockOnPatch, stopAllPatch } from '../time/timer';
 import {
+  dayKey,
   fillTemplate,
   addMonthsISO,
   daysUntil,
@@ -514,12 +515,24 @@ export default function JobPage() {
             }}
           />
           {job.status === 'paid' && (
-            <Field label="Payment method">
-              <select value={job.paymentMethod ?? ''} onChange={(e) => update({ paymentMethod: e.target.value as PaymentMethod })}>
-                <option value="">—</option>
-                {Object.entries(PAYMENT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </Field>
+            <div className="grid two-up">
+              <Field label="Payment method">
+                <select value={job.paymentMethod ?? ''} onChange={(e) => update({ paymentMethod: e.target.value as PaymentMethod })}>
+                  <option value="">—</option>
+                  {Object.entries(PAYMENT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </Field>
+              {/* The day the money actually arrived (e.g. a bank transfer two days before the job was finished) –
+                  so Reports and the bank statement match. */}
+              <Field label="Paid on">
+                <input type="date" value={job.paidAt ? dayKey(new Date(job.paidAt)) : ''} max={dayKey(new Date())}
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    const [y, m, d] = e.target.value.split('-').map(Number);
+                    update({ paidAt: new Date(y, m - 1, d, 12).toISOString() });
+                  }} />
+              </Field>
+            </div>
           )}
         </>
       )}
