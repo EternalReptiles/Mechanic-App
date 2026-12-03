@@ -15,7 +15,10 @@ export default function LineItems({
   onChange,
   labourRate,
   gst,
+  incGst = false,
 }: {
+  /** Prices typed and shown including GST (only when registered for GST) */
+  incGst?: boolean;
   items: LineItem[];
   onChange: (items: LineItem[]) => void;
   labourRate: number;
@@ -24,6 +27,7 @@ export default function LineItems({
   const [picking, setPicking] = useState(false);
   const stock = useLiveQuery(() => db.stock.orderBy('name').toArray(), []) ?? [];
   const t = totals(items, gst);
+  const inc = incGst && gst;
 
   async function saveToPriceList() {
     const name = prompt('Name for this price-list item (e.g. "Logbook service – V6")');
@@ -82,10 +86,11 @@ export default function LineItems({
               <NumberInput value={i.qty} onChange={(n) => set(i.id, { qty: n })} />
             </label>
             <label className="mini">
-              Price ex GST
-              <NumberInput value={i.unitPrice} onChange={(n) => set(i.id, { unitPrice: n })} />
+              {inc ? 'Price inc GST' : 'Price ex GST'}
+              <NumberInput value={inc ? Math.round(i.unitPrice * 110) / 100 : i.unitPrice}
+                onChange={(n) => set(i.id, { unitPrice: inc ? Math.round((n / 1.1) * 10000) / 10000 : n })} />
             </label>
-            <span className="line-total">{money(i.qty * i.unitPrice)}</span>
+            <span className="line-total">{money(i.qty * i.unitPrice * (inc ? 1.1 : 1))}</span>
           </div>
           <div className="row line-actions">
             {items.length > 1 && (

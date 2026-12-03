@@ -211,6 +211,12 @@ export default function SettingsPage() {
           <input type="checkbox" checked={s.gstRegistered} onChange={(e) => setS({ ...s, gstRegistered: e.target.checked })} />
           <span>Registered for GST (add 10%)</span>
         </label>
+        {s.gstRegistered && (
+          <label className="field checkbox">
+            <input type="checkbox" checked={!!s.pricesIncGst} onChange={(e) => setS({ ...s, pricesIncGst: e.target.checked })} />
+            <span>Type job prices including GST (Spannr works out the GST)</span>
+          </label>
+        )}
         <Field label="Terms & conditions (customers agree to these when they sign)" wide>
           <textarea rows={10} value={s.terms} onChange={text('terms')} />
         </Field>

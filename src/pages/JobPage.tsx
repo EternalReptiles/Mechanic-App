@@ -476,7 +476,7 @@ export default function JobPage() {
               }] })}><Ico n={Timer} />Add labour from clocked time ({billableHours(job)} h)</button>
             )}
             <LineItems items={job.lineItems} onChange={(lineItems) => update({ lineItems })}
-              labourRate={settings.labourRate} gst={settings.gstRegistered} />
+              labourRate={settings.labourRate} gst={settings.gstRegistered} incGst={!!settings.pricesIncGst} />
             <PartsOrder job={job} settings={settings} update={update} compact />
             {isAdmin && <JobProfit job={job} update={update} />}
             {(job.scannedInvoices ?? []).map((si) => (

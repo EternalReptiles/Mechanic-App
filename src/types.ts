@@ -327,6 +327,8 @@ export interface Settings {
   website: string;
   logo: string; // data URL
   bankName: string;
+  /** Type and show line prices including GST (stored ex GST, GST worked out as usual) */
+  pricesIncGst?: boolean;
   /** Invoices ask for bank transfer first (card is the backup) */
   preferBankTransfer?: boolean;
   bsb: string;
