@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { autoRating, BATTERY_RESULTS, BRAKE_THRESHOLDS, isRearBrake, batteryHealth, itemsFromTemplate, normalizeInspection } from '../inspection';
 import type { CheckItem, CheckResult, InspectionTemplateItem } from '../types';
 import { CHECK_LABEL, uid } from '../utils';
@@ -21,6 +22,10 @@ export default function Checklist({
   template: (string | InspectionTemplateItem)[];
   onChange: (items: CheckItem[]) => void;
 }) {
+  // Inspections started before an item changed get the new version (keeping what's already been ticked).
+  const upgraded = upgradeItems(items);
+  useEffect(() => { if (upgraded !== items) onChange(upgraded); }, [upgraded]); // eslint-disable-line react-hooks/exhaustive-deps
+  items = upgraded;
   if (!items.length)
     return (
       <div>
@@ -143,4 +148,21 @@ export default function Checklist({
       </div>
     </div>
   );
+}
+
+/** Tyre pressures → psi per wheel; rotors → OK / Soon / Urgent. Returns the same array when nothing changes. */
+function upgradeItems(items: CheckItem[]): CheckItem[] {
+  let changed = false;
+  const out = items.map((i) => {
+    if (/^tyre pressure/i.test(i.label) && i.kind !== 'measure') {
+      changed = true;
+      return { ...i, kind: 'measure' as const, unit: 'psi', positions: ['FL', 'FR', 'RL', 'RR'], readings: i.readings ?? {} };
+    }
+    if (/rotor/i.test(i.label) && i.kind === 'measure') {
+      changed = true;
+      return { ...i, kind: 'rating' as const, unit: undefined, positions: undefined, readings: undefined, thresholds: undefined };
+    }
+    return i;
+  });
+  return changed ? out : items;
 }
