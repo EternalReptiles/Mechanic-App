@@ -39,8 +39,11 @@ export default function ShareSent({
   };
   return (
     <div className="card share-sent">
-      <p style={{ marginTop: 0 }}>✓ Ready. Send this link to {customer?.name || 'the customer'}:</p>
-      <p className="link-box">{link}</p>
+      <p style={{ marginTop: 0 }}>✓ Ready to send to {customer?.name || 'the customer'}:</p>
+      <div className="msg-preview">
+        <span className="small muted">The customer gets:</span>
+        <p className="pre">{message.trim()}{'\n'}{link.replace(/^https?:\/\//, '')}</p>
+      </div>
       <SendMessage customer={customer} jobId={jobId} text={text} subject={subject} onSent={delivered} />
       <button className="btn ghost small" style={{ marginTop: 8 }} onClick={() => navigator.clipboard?.writeText(link).then(() => { delivered(); alert('Link copied'); })}><Ico n={ClipboardList} />Copy link</button>
       <p className="muted small">You'll see when they open it and when they sign.</p>

@@ -994,3 +994,6 @@ h2 .ico, h3 .ico { color: var(--primary); }
 
 .scan-row input[type="checkbox"] { width: 24px; height: 24px; flex: none; }
 .scan-row .row > input.grow { flex: 1 1 auto; width: auto; min-width: 0; }
+
+.msg-preview { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; }
+.msg-preview p { margin: 4px 0 0; word-break: break-word; }
