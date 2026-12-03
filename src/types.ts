@@ -113,6 +113,8 @@ export interface CheckItem {
   thresholds?: InspectionTemplateItem['thresholds'];
   readings?: Record<string, number | null>;
   battery?: BatteryTest;
+  /** Rear brakes: disc pads or drum shoes (shoes wear down much further before they're due) */
+  brakeType?: 'pads' | 'shoes';
 }
 
 export type PaymentMethod = '' | 'cash' | 'card' | 'transfer' | 'other';

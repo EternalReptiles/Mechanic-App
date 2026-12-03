@@ -93,3 +93,10 @@ export function readingsText(item: CheckItem): string {
   }
   return '';
 }
+
+/** Rear brakes can be disc pads or drum shoes: shoes are fine much thinner (bonded linings run to about 1 mm). */
+export const isRearBrake = (label: string) => /^rear brake/i.test(label);
+export const BRAKE_THRESHOLDS = {
+  pads: { urgentBelow: 3, soonBelow: 5 },
+  shoes: { urgentBelow: 1, soonBelow: 2 },
+} as const;

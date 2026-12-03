@@ -1,4 +1,4 @@
-import { autoRating, BATTERY_RESULTS, batteryHealth, itemsFromTemplate, normalizeInspection } from '../inspection';
+import { autoRating, BATTERY_RESULTS, BRAKE_THRESHOLDS, isRearBrake, batteryHealth, itemsFromTemplate, normalizeInspection } from '../inspection';
 import type { CheckItem, CheckResult, InspectionTemplateItem } from '../types';
 import { CHECK_LABEL, uid } from '../utils';
 
@@ -92,6 +92,17 @@ export default function Checklist({
             </>
           ) : i.kind === 'measure' ? (
             <>
+              {isRearBrake(i.label) && (
+                <div className="seg two brake-type">
+                  {(['pads', 'shoes'] as const).map((t) => (
+                    <button key={t} type="button" className={(i.brakeType ?? 'pads') === t ? 'on solid' : ''} onClick={() => {
+                      const next = { ...i, brakeType: t, thresholds: { ...BRAKE_THRESHOLDS[t] }, label: t === 'shoes' ? 'Rear brake shoes' : 'Rear brake pads' };
+                      const auto = autoRating(next);
+                      set(i.id, { brakeType: t, thresholds: next.thresholds, label: next.label, ...(auto && (!i.result || i.result === autoRating(i)) ? { result: auto } : {}) });
+                    }}>{t === 'pads' ? 'Disc pads' : 'Drum shoes'}</button>
+                  ))}
+                </div>
+              )}
               <div className="readings">
                 {(i.positions ?? ['Reading']).map((p) => (
                   <label key={p} className="reading">

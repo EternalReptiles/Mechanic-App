@@ -990,3 +990,4 @@ h2 .ico, h3 .ico { color: var(--primary); }
 
 .merged-inspection { margin-top: 14px; padding-top: 10px; border-top: 2px solid var(--border); }
 .merged-inspection h3 { margin: 0 0 8px; }
+.brake-type { margin: 4px 0 6px; }
