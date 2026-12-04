@@ -237,8 +237,8 @@ async function createInvoice(ctx: Ctx, jobId: string) {
     }, opt);
   }
   const fin = await stripe.invoices.finalizeInvoice(invoice.id, {}, opt);
-  // Stripe emails the invoice and sends reminders (per the business's Dashboard settings) when there's an email.
-  if (cust.email) await stripe.invoices.sendInvoice(fin.id, {}, opt);
+  // Not emailed by Stripe: the customer gets Spannr's invoice page (bank details first, full invoice, Pay by card),
+  // sent by text or email from the job – one message, not two.
 
   await admin.from('stripe_invoices').insert({
     id: fin.id, business_id: ctx.businessId, job_id: jobId, account_id: row.pay_id,
@@ -246,7 +246,7 @@ async function createInvoice(ctx: Ctx, jobId: string) {
     application_fee: appFee, last_event: 'created',
   });
   const { data: saved } = await admin.from('stripe_invoices').select('view_token').eq('id', fin.id).maybeSingle();
-  return { id: fin.id, url: fin.hosted_invoice_url, viewUrl: viewLink(saved?.view_token), number: fin.number, total: fin.total, emailed: !!cust.email };
+  return { id: fin.id, url: fin.hosted_invoice_url, viewUrl: viewLink(saved?.view_token), number: fin.number, total: fin.total, emailed: false };
 }
 
 /** The customer-facing invoice page (full invoice in the business's branding, with Pay now). */
