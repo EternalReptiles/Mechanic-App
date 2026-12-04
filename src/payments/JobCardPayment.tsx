@@ -107,7 +107,7 @@ export default function JobCardPayment({ job, customer, businessName, onInvoiced
           <span>{i.number} · {money(i.total / 100)}</span>
           <span className="small">
             {LABEL[i.status] ?? i.status} {fmtDateTime(i.paid_at || i.created_at)}
-            {i.status === 'open' && i.hosted_invoice_url && <> · <a href={i.hosted_invoice_url} target="_blank" rel="noreferrer">View</a></>}
+            {(i.view_token || i.hosted_invoice_url) && i.status !== 'void' && <> · <a href={i.view_token ? `https://app.spannr.au/i/${i.view_token}` : i.hosted_invoice_url!} target="_blank" rel="noreferrer">View</a></>}
             {i.status === 'paid' && i.hosted_invoice_url && (
               <> · <button className="link" onClick={() => setSent({ url: i.hosted_invoice_url!, viewUrl: i.view_token ? `https://app.spannr.au/i/${i.view_token}` : undefined, total: i.total, receipt: true, number: i.number })}>Send receipt</button></>
             )}
