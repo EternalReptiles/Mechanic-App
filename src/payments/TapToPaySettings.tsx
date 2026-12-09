@@ -68,7 +68,8 @@ export default function TapToPaySettings() {
     }
   }
 
-  const ready = enabled && linked !== false;
+  // Apple 1.6: Apple's answer wins; the saved flag is only used if Apple can't be asked (e.g. Android).
+  const ready = linked === null ? enabled : linked;
 
   return (
     <>

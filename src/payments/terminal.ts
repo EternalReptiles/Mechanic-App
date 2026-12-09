@@ -189,7 +189,10 @@ export function showSpannrGuide(): Promise<void> {
 
 /** Connects quietly in the background (app start / back to the app) so the first tap is instant. */
 export async function warmTapToPay(businessId: string, businessName: string) {
-  if (!tapToPayAvailable || !isEnabledHere(businessId) || !navigator.onLine) return;
+  if (!tapToPayAvailable || !navigator.onLine) return;
+  // Apple 1.6: whether the terms are accepted comes from Apple each time, not from a saved flag.
+  const linked = await isAccountLinked(businessId);
+  if (linked === false || (linked === null && !isEnabledHere(businessId))) return;
   try {
     await prepareTapToPay(businessId, businessName);
   } catch (e) {
@@ -207,7 +210,7 @@ export type TapPhase = 'preparing' | 'tapping' | 'processing';
  */
 export async function tapToPayForJob(businessId: string, businessName: string, jobId: string, onPhase: (p: TapPhase) => void = () => {}): Promise<TapResult> {
   onPhase('preparing');
-  const firstTime = !isEnabledHere(businessId);
+  const firstTime = (await isAccountLinked(businessId)) === false || !isEnabledHere(businessId);
   await prepareTapToPay(businessId, businessName);
   markEnabled(businessId);
   if (firstTime) await educate();

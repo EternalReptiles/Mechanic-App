@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useCloud } from '../cloud/CloudProvider';
 import { supabase } from '../cloud/supabase';
 import ContactlessIcon from './ContactlessIcon';
-import { isEnabledHere, TAP_TO_PAY_NAME, tapToPayAvailable } from './terminal';
+import { isAccountLinked, isEnabledHere, TAP_TO_PAY_NAME, tapToPayAvailable } from './terminal';
 
 const seenKey = (bid: string) => `spannr-ttp-intro-${bid}`;
 
@@ -17,14 +17,17 @@ export default function TapToPayIntro() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    if (!tapToPayAvailable || !can('tapToPay') || isEnabledHere(businessId)) return;
+    if (!tapToPayAvailable || !can('tapToPay')) return;
     try {
       if (localStorage.getItem(seenKey(businessId))) return;
     } catch {
       return;
     }
-    const t = window.setTimeout(() => setShow(true), 1200);
-    return () => window.clearTimeout(t);
+    let stop = false;
+    const t = window.setTimeout(() => {
+      void isAccountLinked(businessId).then((linked) => { if (!stop && (linked === false || (linked === null && !isEnabledHere(businessId)))) setShow(true); });
+    }, 1200);
+    return () => { stop = true; window.clearTimeout(t); };
   }, [businessId, can]);
 
   if (!show) return null;

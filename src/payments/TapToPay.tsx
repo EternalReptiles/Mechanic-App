@@ -6,7 +6,7 @@ import { useSettings } from '../hooks';
 import type { Customer, Job } from '../types';
 import { money, totals } from '../utils';
 import ContactlessIcon from './ContactlessIcon';
-import { cancelTap, isEnabledHere, onTapToPayProgress, TAP_TO_PAY_NAME, tapToPayAvailable, tapToPayForJob, type TapPhase } from './terminal';
+import { cancelTap, isAccountLinked, isEnabledHere, onTapToPayProgress, TAP_TO_PAY_NAME, tapToPayAvailable, tapToPayForJob, type TapPhase } from './terminal';
 
 type Outcome = { kind: 'approved' | 'declined' | 'timedout' | 'cancelled'; text: string; amount: number; receiptUrl?: string | null };
 
@@ -36,6 +36,9 @@ export default function TapToPay({ job, customer, businessName, onPaid }: {
   const [phase, setPhase] = useState<TapPhase | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [receipt, setReceipt] = useState('');
+  // Apple 1.6: ask Apple (via Stripe) whether this merchant has accepted the Tap to Pay terms.
+  const [linked, setLinked] = useState<boolean | null>(null);
+  useEffect(() => { if (tapToPayAvailable) void isAccountLinked(businessId).then(setLinked); }, [businessId, phase]);
   if (!tapToPayAvailable) return null;
   if (!can('tapToPay')) return <Upgrade feature="tapToPay" what={TAP_TO_PAY_NAME} />;
   const total = totals(job.lineItems, settings.gstRegistered).total;
@@ -113,7 +116,7 @@ export default function TapToPay({ job, customer, businessName, onPaid }: {
       ) : (
         <button className="btn primary block big ttp-button" disabled={!job.lineItems.length || total <= 0} onClick={tap}>
           <ContactlessIcon size={22} />
-          <span style={{ marginLeft: 8 }}>{isEnabledHere(businessId) ? `${TAP_TO_PAY_NAME} · ${money(total)}` : `Set up ${TAP_TO_PAY_NAME} & take ${money(total)}`}</span>
+          <span style={{ marginLeft: 8 }}>{(linked ?? isEnabledHere(businessId)) ? `${TAP_TO_PAY_NAME} · ${money(total)}` : `Set up ${TAP_TO_PAY_NAME} & take ${money(total)}`}</span>
         </button>
       )}
 
