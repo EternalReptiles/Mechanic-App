@@ -159,7 +159,7 @@ async function onboardLink(ctx: Ctx) {
     account: row.account_id,
     use_case: {
       type: 'account_onboarding',
-      account_onboarding: { configurations: ['merchant', 'customer'], refresh_url: `${back}?refresh=1`, return_url: `${back}?done=1` },
+      account_onboarding: { refresh_url: `${back}?refresh=1`, return_url: `${back}?done=1` },
     },
   });
   return { url: link.url as string };
