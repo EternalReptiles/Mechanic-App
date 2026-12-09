@@ -1,3 +1,4 @@
+import { isNative } from '../native';
 import Ico from '../components/Ico';
 import { Link2 } from 'lucide-react';
 import { loadConnectAndInitialize, type StripeConnectInstance } from '@stripe/connect-js';
@@ -45,6 +46,26 @@ export default function CardPayments() {
     }
     void refresh();
   }, [businessId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // iPhone app: Stripe's sign-up opens in the in-app browser (the embedded version needs pop-ups the app can't open).
+  async function onboardInBrowser() {
+    const { Capacitor } = await import('@capacitor/core');
+    if (!Capacitor.isPluginAvailable('Browser')) {
+      alert('To set up card payments on this phone, update the Spannr app from the Mac first – or set it up on the computer at app.spannr.au (Settings → Card payments).');
+      return;
+    }
+    setLinking(true);
+    try {
+      const { url } = await stripeApi<{ url: string }>('onboard_link', businessId);
+      const { Browser } = await import('@capacitor/browser');
+      const h = await Browser.addListener('browserFinished', () => { void h.remove(); void refresh(); });
+      await Browser.open({ url, presentationStyle: 'fullscreen' });
+    } catch (e) {
+      alert((e as Error).message);
+    } finally {
+      setLinking(false);
+    }
+  }
 
   async function linkExisting() {
     setErr('');
@@ -112,7 +133,7 @@ export default function CardPayments() {
           )}
           {isAdmin && !active && !onboarding && !status.linked && (
             <>
-              <button className="btn primary block" onClick={() => setOnboarding(true)}>
+              <button className="btn primary block" disabled={linking} onClick={() => (isNative ? void onboardInBrowser() : setOnboarding(true))}>
                 {status.connected ? 'Continue setting up card payments' : 'Set up card payments'}
               </button>
               <button className="btn block" disabled={linking} onClick={() => void linkExisting()}>

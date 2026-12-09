@@ -26,6 +26,9 @@ Deno.serve(async (req) => {
       case 'onboard':
         if (!ctx.isAdmin) return json({ error: 'Only the owner or an admin can set up card payments.' }, 403);
         return json(await onboard(ctx));
+      case 'onboard_link':
+        if (!ctx.isAdmin) return json({ error: 'Only the owner or an admin can set up card payments.' }, 403);
+        return json(await onboardLink(ctx));
       case 'create_invoice':
         return json(await createInvoice(ctx, String(body.jobId ?? '')));
       case 'terminal_location':
@@ -142,6 +145,24 @@ async function onboard(ctx: Ctx) {
     },
   });
   return { accountId: row.account_id, clientSecret: session.client_secret };
+}
+
+/**
+ * Stripe-hosted sign-up (a page, not embedded) – for the iPhone app, whose web view can't open the pop-ups that
+ * the embedded onboarding uses for some steps ("Add information"). Opened in the in-app browser.
+ */
+async function onboardLink(ctx: Ctx) {
+  if ((await getRow(ctx.businessId))?.linked) throw new Error('Card payments use your own Stripe account – manage it in your Stripe Dashboard.');
+  const row = await ensureAccount(ctx);
+  const back = 'https://app.spannr.au/settings/payments';
+  const link = await (stripe as any).v2.core.accountLinks.create({
+    account: row.account_id,
+    use_case: {
+      type: 'account_onboarding',
+      account_onboarding: { configurations: ['merchant', 'customer'], refresh_url: `${back}?refresh=1`, return_url: `${back}?done=1` },
+    },
+  });
+  return { url: link.url as string };
 }
 
 const cents = (n: number) => Math.round(n * 100);
