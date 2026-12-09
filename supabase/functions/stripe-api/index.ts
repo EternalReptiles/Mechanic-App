@@ -504,9 +504,19 @@ async function linkStart(ctx: Ctx, userId: string) {
 async function linkFinish(ctx: Ctx, code: string, state: string) {
   const { data: st } = await admin.from('stripe_oauth_states').select('*').eq('state', state).maybeSingle();
   await admin.from('stripe_oauth_states').delete().eq('state', state); // one use only
-  if (!st || st.business_id !== ctx.businessId || Date.now() - new Date(st.created_at).getTime() > 3600_000)
-    throw new Error('That Stripe link has expired – please try connecting again.');
-  const token = await stripe.oauth.token({ grant_type: 'authorization_code', code });
+  if (!st) throw new Error('That Stripe connection was already used or has expired – tap "Connect your existing account" again.');
+  if (st.business_id !== ctx.businessId) throw new Error('You started connecting Stripe for a different business – switch back to that business and try again.');
+  if (Date.now() - new Date(st.created_at).getTime() > 3600_000) throw new Error('That Stripe link has expired – please try connecting again.');
+  let token;
+  try {
+    token = await stripe.oauth.token({ grant_type: 'authorization_code', code });
+  } catch (e) {
+    console.error('oauth token failed', e);
+    const m = String((e as Error)?.message ?? e);
+    throw new Error(/already connected|already.*platform|controlled/i.test(m)
+      ? 'That Stripe account was made by Spannr for this business, so it is already connected – use "Set up card payments" to finish it instead.'
+      : `Stripe couldn't connect that account: ${m}`);
+  }
   const acct = token.stripe_user_id;
   if (!acct) throw new Error('Stripe didn\'t return an account.');
   const { data: other } = await admin.from('stripe_accounts').select('business_id').or(`linked_account_id.eq.${acct},account_id.eq.${acct}`).neq('business_id', ctx.businessId).maybeSingle();
