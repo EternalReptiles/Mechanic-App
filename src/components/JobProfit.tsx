@@ -6,11 +6,17 @@ import { db } from '../db';
 import { jobProfit } from '../profit';
 import type { Job } from '../types';
 import { money } from '../utils';
+import { useSettings } from '../hooks';
+import NumberInput from './NumberInput';
 
 /** Billing tab (owners/admins only): what this job makes after parts, and quick entry of missing part costs. */
 export default function JobProfit({ job, update }: { job: Job; update: (p: Partial<Job>) => void }) {
   const stock = useLiveQuery(() => db.stock.toArray(), []) ?? [];
   const [open, setOpen] = useState(false);
+  const settings = useSettings();
+  // Prices include GST: costs are typed and shown inc GST too (stored ex GST, so profit stays right).
+  const inc = !!settings.pricesIncGst && settings.gstRegistered;
+  const g = inc ? 1.1 : 1;
   const map = new Map(stock.map((s) => [s.id, s]));
   const p = jobProfit(job, map);
   if (!p.sales) return null;
@@ -19,24 +25,24 @@ export default function JobProfit({ job, update }: { job: Job; update: (p: Parti
     const l = job.lineItems.find((x) => x.id === id)!;
     return l.cost ?? (l.stockId ? map.get(l.stockId)?.cost : undefined);
   };
-  const setCost = (id: string, v: string) =>
-    update({ lineItems: job.lineItems.map((l) => (l.id === id ? { ...l, cost: v === '' ? undefined : Math.max(0, Number(v) || 0) } : l)) });
+  const setCost = (id: string, n: number) =>
+    update({ lineItems: job.lineItems.map((l) => (l.id === id ? { ...l, cost: n > 0 ? Math.round((n / g) * 10000) / 10000 : undefined } : l)) });
+  const shown = (id: string) => { const c = costOf(id); return c === undefined ? undefined : Math.round(c * g * 100) / 100; };
   const margin = p.sales ? Math.round((p.profit / p.sales) * 100) : 0;
 
   return (
     <div className="job-profit">
       <button type="button" className="link" style={{ padding: 0 }} onClick={() => setOpen((o) => !o)}>
-        <Ico n={CircleDollarSign} />Profit {money(p.profit)} <span className="muted small">({margin}% · parts cost {money(p.partsCost)})</span> {open ? '▾' : '▸'}
+        <Ico n={CircleDollarSign} />Profit {money(p.profit)}{inc ? ' ex GST' : ''} <span className="muted small">({margin}% · parts cost {money(p.partsCost * g)}{inc ? ' inc GST' : ''})</span> {open ? '▾' : '▸'}
       </button>
       {p.missing > 0 && !open && <div className="small muted">{p.missing} part{p.missing === 1 ? ' has' : 's have'} no cost yet – tap to add.</div>}
       {open && parts.length > 0 && (
         <div className="profit-rows">
-          <span className="small muted">What each part cost you (ex GST, each) – only you see this:</span>
+          <span className="small muted">What each part cost you ({inc ? 'inc' : 'ex'} GST, each) – only you see this:</span>
           {parts.map((l) => (
             <label key={l.id} className="profit-row">
-              <span className="grow">{l.description || 'Part'} <span className="muted small">× {l.qty} · selling {money(l.unitPrice)}</span></span>
-              <input type="number" inputMode="decimal" step="0.01" className="unit-in" placeholder="Cost"
-                value={costOf(l.id) ?? ''} onChange={(e) => setCost(l.id, e.target.value)} />
+              <span className="grow">{l.description || 'Part'} <span className="muted small">× {l.qty} · selling {money(l.unitPrice * g)}</span></span>
+              <NumberInput className="unit-in" placeholder="Cost" value={shown(l.id)} onChange={(n) => setCost(l.id, n)} />
             </label>
           ))}
         </div>
