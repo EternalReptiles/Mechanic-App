@@ -30,7 +30,7 @@ import JobCardPayment from '../payments/JobCardPayment';
 import { QuickText } from '../components/SendMessage';
 import TextThread from '../messages/TextThread';
 import TapToPay from '../payments/TapToPay';
-import { quoteOutcome } from '../walkaround/model';
+import { quoteOutcome, PREF_TIME, preferredWhen } from '../walkaround/model';
 import { db, deleteJob } from '../db';
 import { useAutosave, useSettings } from '../hooks';
 import type { Job, JobStatus, PaymentMethod, Vehicle } from '../types';
@@ -355,6 +355,16 @@ export default function JobPage() {
                   bookedAt: undefined,
                 })} />
             </Field>
+            {job.preferredDate && !job.scheduledStart && (
+              <div className="notice wide row between wrap" style={{ gap: 8 }}>
+                <span><strong>Customer would like:</strong> {fmtDay(job.preferredDate)}{job.preferredTime && job.preferredTime !== 'any' ? `, ${PREF_TIME[job.preferredTime]}` : ''}</span>
+                <button className="btn small primary" onClick={() => update({
+                  scheduledStart: fromLocalInput(`${job.preferredDate}T${job.preferredTime === 'afternoon' ? '13:00' : '08:00'}`),
+                  status: job.status === 'quote' ? 'scheduled' : job.status,
+                  bookedAt: undefined,
+                })}>Use this date</button>
+              </div>
+            )}
             <Field label="Duration">
               <select value={job.durationMins} onChange={(e) => update({ durationMins: Number(e.target.value) })}>
                 {[30, 60, 90, 120, 180, 240, 360, 480].map((m) => <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} hr`}</option>)}
@@ -517,7 +527,9 @@ export default function JobPage() {
               const when = new Date(w.responded_at!).toLocaleDateString('en-AU');
               const note = `Recommended but declined by customer on ${when}: ${declinedRepairs.map((r) => r.title).join(', ')}.`;
               const approvedRepairs = (w.content.repairs ?? []).filter((r) => qo?.items[r.id] !== 'declined').map((r) => r.title);
+              const pw = preferredWhen(w.decisions);
               update({
+                ...(pw && !job.scheduledStart ? { preferredDate: pw.date, preferredTime: pw.time } : {}),
                 ...(qo?.outcome !== 'declined' ? { approvedWork: { at: w.responded_at!, repairs: approvedRepairs.length ? approvedRepairs : [w.content.title || 'the quote'] } } : {}),
                 lineItems: job.lineItems.filter((l) => !dropIds.has(l.id)),
                 workNotes: [job.workNotes.trim(), note].filter(Boolean).join('\n'),

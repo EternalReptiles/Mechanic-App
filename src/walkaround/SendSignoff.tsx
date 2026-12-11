@@ -81,6 +81,7 @@ export default function SendSignoff({ job, customer, vehicle, onSent }: { job: J
       gstAmount: t.gst,
       total: t.total,
       dueDate: kind === 'completion' ? dayKey(due) : undefined,
+      askDate: kind === 'quote' && !job.scheduledStart && ['quote', 'scheduled'].includes(job.status) ? true : undefined,
       inspection: addInspection
         ? checked.map((c) => ({ label: c.label, result: c.result, detail: readingsText(c) || undefined, note: c.note || undefined }))
         : undefined,

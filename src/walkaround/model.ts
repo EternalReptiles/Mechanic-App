@@ -73,6 +73,8 @@ export interface WalkContent {
   dueDate?: string;
   /** Quotes: the vehicle inspection results, so it all goes in one link */
   inspection?: { label: string; result: string; detail?: string; note?: string }[];
+  /** Quotes for jobs not booked yet: ask the customer when they'd like it done */
+  askDate?: boolean;
 }
 
 export interface WalkRecord {
@@ -149,6 +151,16 @@ export interface QuoteOutcome {
 }
 
 /** For quotes: whether the customer approved, declined, or approved some repairs – and why. */
+export const PREF_TIME: Record<string, string> = { morning: 'morning', afternoon: 'afternoon', any: 'any time' };
+
+/** The date the customer said they'd like the work done, from their quote answer. */
+export function preferredWhen(decisions: unknown): { date: string; time: 'morning' | 'afternoon' | 'any' } | null {
+  const d = decisions as { preferredDate?: string; preferredTime?: string } | null;
+  if (!d?.preferredDate || !/^\d{4}-\d{2}-\d{2}$/.test(d.preferredDate)) return null;
+  const time = d.preferredTime === 'morning' || d.preferredTime === 'afternoon' ? d.preferredTime : 'any';
+  return { date: d.preferredDate, time };
+}
+
 export function quoteOutcome(decisions: unknown): QuoteOutcome | null {
   const d = decisions as { outcome?: string; reason?: string; items?: Record<string, 'approved' | 'declined'> } | null;
   if (!d || !['approved', 'declined', 'partial'].includes(d.outcome ?? '')) return null;

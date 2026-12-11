@@ -169,6 +169,9 @@ export interface Job {
   /** Supplier invoices a technician scanned, waiting for the office to add to the bill */
   /** What the customer last approved (shown to the technician) */
   approvedWork?: { at: string; repairs: string[] };
+  /** When the customer would like the job done (picked when approving the quote), YYYY-MM-DD */
+  preferredDate?: string;
+  preferredTime?: 'morning' | 'afternoon' | 'any';
   /** Repairs the technician has ticked off on the Work to do list */
   doneRepairs?: string[];
   scannedInvoices?: import('./ai/ScanInvoice').ScannedInvoice[];

@@ -6,7 +6,7 @@ import { brandVars } from '../brand';
 import { supabase } from '../cloud/supabase';
 import SignaturePad from '../components/SignaturePad';
 import { fmtDay, money, telUrl } from '../utils';
-import { DECLINE_REASONS, PRIORITY, quoteOutcome, signStatement, termLines, videoUrl, type RequestKind, type WalkContent } from './model';
+import { DECLINE_REASONS, PREF_TIME, preferredWhen, PRIORITY, quoteOutcome, signStatement, termLines, videoUrl, type RequestKind, type WalkContent } from './model';
 
 interface Loaded {
   kind: RequestKind;
@@ -37,6 +37,8 @@ export default function CustomerApproval() {
   const [reason, setReason] = useState('');
   const [reasonNote, setReasonNote] = useState('');
   const [repairChoices, setRepairChoices] = useState<Record<string, 'approved' | 'declined'>>({});
+  const [prefDate, setPrefDate] = useState('');
+  const [prefTime, setPrefTime] = useState<'morning' | 'afternoon' | 'any'>('any');
 
   async function load() {
     const { data, error } = await supabase.rpc('get_walkaround', { p_token: token });
@@ -76,6 +78,10 @@ export default function CustomerApproval() {
   const declined = isQuote && (done ? outcome?.outcome === 'declined' : quoteChoice === 'declined');
   const partial = isQuote && (done ? outcome?.outcome === 'partial' : quoteChoice === 'partial');
   const hasTerms = !!c.terms?.trim() && !declined;
+  const askDate = isQuote && !!c.askDate && !declined;
+  const when = preferredWhen(w.decisions);
+  const tomorrow = (() => { const t = new Date(Date.now() + 86400e3); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; })();
+  const pref = askDate && prefDate ? { preferredDate: prefDate, preferredTime: prefTime } : {};
   const statement = signStatement(
     kind,
     c.business.name,
@@ -101,8 +107,8 @@ export default function CustomerApproval() {
       p_token: token,
       p_decisions: isQuote
         ? repairs
-          ? { items: repairChoices, reason: [reason, reasonNote.trim()].filter(Boolean).join(' – ') }
-          : { outcome: choice, reason: [reason, reasonNote.trim()].filter(Boolean).join(' – ') }
+          ? { items: repairChoices, reason: [reason, reasonNote.trim()].filter(Boolean).join(' – '), ...pref }
+          : { outcome: choice, reason: [reason, reasonNote.trim()].filter(Boolean).join(' – '), ...pref }
         : decisions,
       p_name: name.trim(),
       p_signature: signature,
@@ -139,6 +145,7 @@ export default function CustomerApproval() {
                     ? ` You approved ${nYes} of ${repairs?.length} repairs: ${money(approvedTotal)}${c.gst ? ' inc GST' : ''}.`
                     : ` You approved the quote for ${money(approvedTotal)}${c.gst ? ' inc GST' : ''}.`
                 : ` You signed off the work: ${money(approvedTotal)}${c.gst ? ' inc GST' : ''}${c.dueDate ? `, due ${fmtDay(c.dueDate)}` : ''}.`}
+            {when && ` You'd like it done on ${fmtDay(when.date)}${when.time !== 'any' ? ` (${PREF_TIME[when.time]})` : ''} – ${c.business.name} will confirm the booking with you.`}
           </p>
           <button className="btn" onClick={() => window.print()}>Save a copy (PDF)</button>
         </div>
@@ -311,6 +318,22 @@ export default function CustomerApproval() {
       {!done && !w.expired && (!isQuote || quoteChoice) && (
         <section className="cust-sign">
           <h2>Confirm &amp; sign</h2>
+          {askDate && (
+            <div className="field">
+              <span>When would you like the work done? (optional)</span>
+              <input type="date" min={tomorrow} value={prefDate} onChange={(e) => setPrefDate(e.target.value)} />
+              {prefDate && (
+                <div className="chips wrap" style={{ marginTop: 8 }}>
+                  {(['morning', 'afternoon', 'any'] as const).map((t) => (
+                    <button key={t} type="button" className={`chip${prefTime === t ? ' active' : ''}`} onClick={() => setPrefTime(t)}>
+                      {t === 'any' ? 'Any time' : t[0].toUpperCase() + t.slice(1)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <small className="muted">{c.business.name} will confirm the time with you.</small>
+            </div>
+          )}
           <label className="field">
             <span>Your full name</span>
             <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
