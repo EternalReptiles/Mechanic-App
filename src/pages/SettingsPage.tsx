@@ -204,7 +204,14 @@ export default function SettingsPage() {
       </section>}
 
       {show('pricing') && <section className="card grid">
-        <Field label="Default labour rate per hour (ex GST)"><NumberInput inputMode="decimal" value={s.labourRate} onChange={num('labourRate')} /></Field>
+        {s.gstRegistered && s.pricesIncGst ? (
+          <Field label="Default labour rate per hour (inc GST)">
+            <NumberInput inputMode="decimal" value={Math.round(s.labourRate * 110) / 100}
+              onChange={(n) => setS({ ...s, labourRate: Math.round((n / 1.1) * 10000) / 10000 })} />
+          </Field>
+        ) : (
+          <Field label="Default labour rate per hour (ex GST)"><NumberInput inputMode="decimal" value={s.labourRate} onChange={num('labourRate')} /></Field>
+        )}
         <Field label="Payment terms (days)"><NumberInput inputMode="numeric" value={s.paymentTermsDays} onChange={num('paymentTermsDays')} /></Field>
         <Field label="Job / invoice numbers start from"><NumberInput inputMode="numeric" value={s.nextJobNumber} onChange={num('nextJobNumber')} /></Field>
         <label className="field checkbox">
