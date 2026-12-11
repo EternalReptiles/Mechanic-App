@@ -210,3 +210,7 @@ export function groupRepairs(lines: LineItem[], gstRegistered: boolean): RepairG
   }
   return groups;
 }
+
+/** Shown inc GST (x1.1) when the business enters prices inc GST; amounts are always stored ex GST. */
+export const toShown = (exGst: number, inc: boolean) => (inc ? Math.round(exGst * 110) / 100 : exGst);
+export const fromShown = (n: number, inc: boolean) => (inc ? Math.round((n / 1.1) * 10000) / 10000 : n);

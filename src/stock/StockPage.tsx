@@ -8,7 +8,8 @@ import { Empty, Field, PageHeader } from '../components/ui';
 import { db } from '../db';
 import { nextOrderNumber } from '../stock';
 import type { StockItem } from '../types';
-import { money, uid } from '../utils';
+import { fromShown, money, toShown, uid } from '../utils';
+import { useSettings } from '../hooks';
 
 const blank = (): StockItem => ({ id: uid(), name: '', partNumber: '', supplier: '', cost: 0, price: 0, onHand: 0, reorderAt: 0 });
 export const isLow = (s: StockItem) => s.reorderAt > 0 && s.onHand <= s.reorderAt;
@@ -21,6 +22,9 @@ export default function StockPage() {
   const [q, setQ] = useState('');
   const [lowOnly, setLowOnly] = useState(false);
   const [edit, setEdit] = useState<StockItem | null>(null);
+  const settings = useSettings();
+  const inc = !!settings.pricesIncGst && settings.gstRegistered;
+  const gl = inc ? 'inc GST' : 'ex GST';
 
   const list = useMemo(() => items.filter((s) => (!lowOnly || isLow(s))
     && (!q || `${s.name} ${s.partNumber} ${s.supplier}`.toLowerCase().includes(q.toLowerCase()))), [items, q, lowOnly]);
@@ -54,7 +58,7 @@ export default function StockPage() {
         <button className={`stat${low.length ? ' warn' : ''}`} onClick={() => setLowOnly(!lowOnly)}>
           <span className="stat-value">{low.length}</span><span className="stat-label">Low stock{lowOnly ? ' (showing)' : ''}</span>
         </button>
-        <div className="stat"><span className="stat-value">{money(value)}</span><span className="stat-label">Stock value (cost)</span></div>
+        <div className="stat"><span className="stat-value">{money(toShown(value, inc))}</span><span className="stat-label">Stock value (cost{inc ? ', inc GST' : ''})</span></div>
       </div>
 
       <div className="row wrap" style={{ margin: '10px 0' }}>
@@ -69,8 +73,8 @@ export default function StockPage() {
           <Field label="Name" wide><input autoFocus value={edit.name} placeholder="e.g. Oil filter Z418" onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
           <Field label="Part number"><input value={edit.partNumber} onChange={(e) => setEdit({ ...edit, partNumber: e.target.value })} /></Field>
           <Field label="Supplier"><input value={edit.supplier} placeholder="e.g. Repco" onChange={(e) => setEdit({ ...edit, supplier: e.target.value })} /></Field>
-          <Field label="Cost (ex GST)"><NumberInput value={edit.cost} onChange={(n) => setEdit({ ...edit, cost: n })} /></Field>
-          <Field label="Sell price (ex GST)"><NumberInput value={edit.price} onChange={(n) => setEdit({ ...edit, price: n })} /></Field>
+          <Field label={`Cost (${gl})`}><NumberInput value={toShown(edit.cost, inc)} onChange={(n) => setEdit({ ...edit, cost: fromShown(n, inc) })} /></Field>
+          <Field label={`Sell price (${gl})`}><NumberInput value={toShown(edit.price, inc)} onChange={(n) => setEdit({ ...edit, price: fromShown(n, inc) })} /></Field>
           <Field label="On hand"><NumberInput value={edit.onHand} onChange={(n) => setEdit({ ...edit, onHand: n })} /></Field>
           <Field label="Reorder at"><NumberInput value={edit.reorderAt} onChange={(n) => setEdit({ ...edit, reorderAt: n })} /></Field>
           <Field label="Shelf / bin (optional)" wide><input value={edit.location ?? ''} onChange={(e) => setEdit({ ...edit, location: e.target.value })} /></Field>
@@ -97,7 +101,7 @@ export default function StockPage() {
             <button key={s.id} className={`stock-row${isLow(s) ? ' low' : ''}`} onClick={() => setEdit(s)}>
               <span className="stock-name"><strong>{s.name}</strong><small>{[s.partNumber, s.supplier, s.location].filter(Boolean).join(' · ')}</small></span>
               <span className="stock-qty"><strong>{s.onHand}</strong><small>{isLow(s) ? 'low' : 'on hand'}</small></span>
-              <span className="stock-price">{money(s.price)}</span>
+              <span className="stock-price">{money(toShown(s.price, inc))}</span>
             </button>
           ))}
         </div>

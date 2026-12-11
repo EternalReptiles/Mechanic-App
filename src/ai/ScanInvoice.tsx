@@ -4,7 +4,8 @@ import { Camera, FileText, Hourglass, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
 import type { LineItem } from '../types';
-import { money, uid } from '../utils';
+import { fromShown, money, toShown, uid } from '../utils';
+import { useSettings } from '../hooks';
 import { aiAssist } from './ai';
 
 type Read = {
@@ -52,6 +53,8 @@ export default function ScanInvoice({ gst = true, onAdd, tech = false, onSend, p
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [markup, setMarkup] = useState(savedMarkup);
+  const settings = useSettings();
+  const inc = !!settings.pricesIncGst && settings.gstRegistered;
   const [pricing, setPricingState] = useState(savedPricing);
   const [read, setRead] = useState<Pick<Read, 'supplier' | 'invoiceNumber' | 'note'> | null>(pending ?? null);
   const [rows, setRows] = useState<Row[]>(() => (pending ? pending.rows.map((r) => ({ ...r, sell: priceFor(r, savedMarkup(), savedPricing()) })) : []));
@@ -161,9 +164,9 @@ export default function ScanInvoice({ gst = true, onAdd, tech = false, onSend, p
             <div className="scan-nums">
               <label><span>{r.perLitre ? 'Litres' : 'Qty'}</span>
                 <NumberInput value={r.qty} onChange={(qty) => setRow(i, { qty })} /></label>
-              {!tech && <label><span>Cost {r.perLitre ? '/ L' : 'each'}</span><output>{money(r.cost)}{r.rrp ? <small className="muted">&nbsp;· RRP {money(r.rrp * 1.1)}</small> : null}</output></label>}
-              {!tech && <label><span>Charge {r.perLitre ? '/ L' : 'each'} (ex GST)</span>
-                <NumberInput step="0.01" value={r.sell} onChange={(sell) => setRow(i, { sell })} /></label>}
+              {!tech && <label><span>Cost {r.perLitre ? '/ L' : 'each'}{inc ? ' inc GST' : ''}</span><output>{money(toShown(r.cost, inc))}{r.rrp ? <small className="muted">&nbsp;· RRP {money(r.rrp * 1.1)}</small> : null}</output></label>}
+              {!tech && <label><span>Charge {r.perLitre ? '/ L' : 'each'} ({inc ? 'inc' : 'ex'} GST)</span>
+                <NumberInput step="0.01" value={toShown(r.sell, inc)} onChange={(n) => setRow(i, { sell: fromShown(n, inc) })} /></label>}
             </div>
           </div>
         ))}

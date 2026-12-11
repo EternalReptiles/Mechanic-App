@@ -9,7 +9,7 @@ import { db } from '../db';
 import { useAutosave, useSettings } from '../hooks';
 import { nextOrderNumber, receiveOrder } from '../stock';
 import type { PurchaseOrder } from '../types';
-import { money, uid } from '../utils';
+import { money, uid, fromShown, toShown } from '../utils';
 
 const STATUS_LABEL: Record<PurchaseOrder['status'], string> = { draft: 'Draft', ordered: 'Ordered', received: 'Received', cancelled: 'Cancelled' };
 const orderTotal = (o: PurchaseOrder) => o.lines.reduce((t, l) => t + l.qty * l.cost, 0);
@@ -18,6 +18,8 @@ const orderTotal = (o: PurchaseOrder) => o.lines.reduce((t, l) => t + l.qty * l.
 export function OrdersList() {
   const navigate = useNavigate();
   const orders = useLiveQuery(() => db.orders.orderBy('number').reverse().toArray(), []) ?? [];
+  const settings = useSettings();
+  const inc = !!settings.pricesIncGst && settings.gstRegistered;
   async function create() {
     const id = uid();
     await db.orders.add({ id, number: await nextOrderNumber(), supplier: '', status: 'draft', lines: [], notes: '', createdAt: new Date().toISOString() });
@@ -29,7 +31,7 @@ export function OrdersList() {
       {!orders.length ? <Empty>No orders yet. Create one here, or use "Order low stock" on the Stock page.</Empty> : orders.map((o) => (
         <Link key={o.id} to={`/orders/${o.id}`} className="card row between">
           <span><strong>PO-{o.number} · {o.supplier || 'No supplier'}</strong><br /><span className="small muted">{o.lines.length} line{o.lines.length === 1 ? '' : 's'} · {new Date(o.createdAt).toLocaleDateString('en-AU')}</span></span>
-          <span className="row" style={{ gap: 8 }}><span className={`po-pill ${o.status}`}>{STATUS_LABEL[o.status]}</span><strong>{money(orderTotal(o))}</strong></span>
+          <span className="row" style={{ gap: 8 }}><span className={`po-pill ${o.status}`}>{STATUS_LABEL[o.status]}</span><strong>{money(toShown(orderTotal(o), inc))}</strong></span>
         </Link>
       ))}
     </>
@@ -40,6 +42,7 @@ export function OrdersList() {
 export function OrderPage() {
   const { id = '' } = useParams();
   const settings = useSettings();
+  const inc = !!settings.pricesIncGst && settings.gstRegistered;
   const [o, setO] = useState<PurchaseOrder | null | undefined>(undefined);
   const stock = useLiveQuery(() => db.stock.orderBy('name').toArray(), []) ?? [];
   const suppliers = [...new Set(stock.map((s) => s.supplier).filter(Boolean))];
@@ -82,8 +85,8 @@ export function OrderPage() {
             </div>
             <div className="row">
               <label className="mini qty-col">Qty<NumberInput value={l.qty} disabled={locked} onChange={(n) => setLine(i, { qty: n })} /></label>
-              <label className="mini">Cost ex GST<NumberInput value={l.cost} disabled={locked} onChange={(n) => setLine(i, { cost: n })} /></label>
-              <span className="line-total">{money(l.qty * l.cost)}</span>
+              <label className="mini">Cost {inc ? 'inc' : 'ex'} GST<NumberInput value={toShown(l.cost, inc)} disabled={locked} onChange={(n) => setLine(i, { cost: fromShown(n, inc) })} /></label>
+              <span className="line-total">{money(toShown(l.qty * l.cost, inc))}</span>
             </div>
           </div>
         ))}
@@ -99,7 +102,7 @@ export function OrderPage() {
             <button className="btn" onClick={() => set({ lines: [...o.lines, { description: '', qty: 1, cost: 0 }] })}>+ Other part</button>
           </div>
         )}
-        <div className="row between" style={{ marginTop: 10 }}><strong>Total (ex GST)</strong><strong>{money(orderTotal(o))}</strong></div>
+        <div className="row between" style={{ marginTop: 10 }}><strong>Total ({inc ? 'inc' : 'ex'} GST)</strong><strong>{money(toShown(orderTotal(o), inc))}</strong></div>
         <Field label="Notes for supplier"><textarea rows={2} value={o.notes} disabled={locked} onChange={(e) => set({ notes: e.target.value })} /></Field>
       </section>
 
