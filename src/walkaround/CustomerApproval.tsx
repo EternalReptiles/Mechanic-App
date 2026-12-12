@@ -6,7 +6,7 @@ import { brandVars } from '../brand';
 import { supabase } from '../cloud/supabase';
 import SignaturePad from '../components/SignaturePad';
 import { fmtDay, money, telUrl } from '../utils';
-import { DECLINE_REASONS, PREF_TIME, preferredWhen, PRIORITY, quoteOutcome, signStatement, termLines, videoUrl, type RequestKind, type WalkContent } from './model';
+import { DECLINE_REASONS, PREF_TIME, preferredWhen, PRIORITY, quoteOutcome, signStatement, termLines, customerVideoUrl, type RequestKind, type WalkContent } from './model';
 
 interface Loaded {
   kind: RequestKind;
@@ -49,6 +49,11 @@ export default function CustomerApproval() {
   useEffect(() => {
     void load();
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [video, setVideo] = useState<string | null>(null);
+  const hasVideo = !!w?.video_path && !w.expired;
+  useEffect(() => {
+    if (hasVideo) void customerVideoUrl(token).then(setVideo);
+  }, [hasVideo, token]);
 
   if (loadErr) return <div className="cust"><p className="error">{loadErr}</p><button className="btn" onClick={() => location.reload()}>Try again</button></div>;
   if (w === undefined) return <div className="cust"><p className="muted">Loading…</p></div>;
@@ -160,8 +165,8 @@ export default function CustomerApproval() {
       {c.vehicle && <h2 className="cust-vehicle"><Ico n={Car} />{c.vehicle}</h2>}
       {c.message && <p className="cust-msg">{c.message}</p>}
 
-      {w.video_path && (
-        <video className="wa-video" src={videoUrl(w.video_path)} controls playsInline preload="metadata" />
+      {w.video_path && !w.expired && (
+        video ? <video className="wa-video" src={video} controls playsInline preload="metadata" /> : <p className="muted small">Loading video…</p>
       )}
 
       {(c.inspection?.length ?? 0) > 0 && <InspectionResults items={c.inspection!} />}

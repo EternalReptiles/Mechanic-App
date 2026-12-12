@@ -112,8 +112,18 @@ export function itemTotal(lines: WalkItem['lines'], gst: boolean): number {
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 export const VIDEO_BUCKET = 'walkaround-videos';
 
-export function videoUrl(path: string): string {
-  return `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/${VIDEO_BUCKET}/${path}`;
+/** Staff (signed in): a short-lived link to a walk-around video. The bucket is private. */
+export async function staffVideoUrl(path: string): Promise<string | null> {
+  const { supabase } = await import('../cloud/supabase');
+  const { data } = await supabase.storage.from(VIDEO_BUCKET).createSignedUrl(path, 2 * 60 * 60);
+  return data?.signedUrl ?? null;
+}
+
+/** Customer page: the video for a quote / walk-around link, only while the link is valid. */
+export async function customerVideoUrl(token: string): Promise<string | null> {
+  const { supabase } = await import('../cloud/supabase');
+  const { data } = await supabase.functions.invoke<{ url?: string }>('walk-video', { body: { token } });
+  return data?.url ?? null;
 }
 
 export function shareLink(token: string): string {

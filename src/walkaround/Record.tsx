@@ -6,7 +6,7 @@ import { goBack } from '../components/ui';
 import { brandVars } from '../brand';
 import { supabase } from '../cloud/supabase';
 import { fmtDay, money } from '../utils';
-import { KIND_LABEL, PRIORITY, quoteOutcome, signStatement, termLines, videoUrl, type WalkRecord } from './model';
+import { KIND_LABEL, PRIORITY, quoteOutcome, signStatement, termLines, staffVideoUrl, type WalkRecord } from './model';
 
 const dt = (s: string | null) => (s ? new Date(s).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'long' }) : '—');
 
@@ -78,7 +78,16 @@ export default function Record() {
         </section>
 
         {c.message && <p className="pre">{c.message}</p>}
-        {w.video_path && <p className="small break">Video shown: <a href={videoUrl(w.video_path)}>{videoUrl(w.video_path)}</a></p>}
+        {w.video_path && (
+          <p className="small">Video shown: <button type="button" className="link small" onClick={async () => {
+            // Open the tab first (in the tap), so phones don't block it as a pop-up.
+            const tab = window.open('', '_blank');
+            const u = await staffVideoUrl(w.video_path!);
+            if (u && tab) tab.location.href = u;
+            else if (u) location.href = u;
+            else { tab?.close(); alert("Couldn't open the video – check your connection."); }
+          }}>Watch the video</button></p>
+        )}
 
         {kind !== 'walkaround' && (
           <>
