@@ -492,9 +492,12 @@ export default function JobPage() {
             {(job.scannedInvoices ?? []).map((si) => (
               <ScanInvoice key={si.id} gst={settings.gstRegistered} pending={si}
                 onAdd={(lines) => update({ lineItems: [...job.lineItems, ...lines] })}
+                onCost={isAdmin ? (c) => update({ partsCosts: [...(job.partsCosts ?? []), c] }) : undefined}
                 onDismiss={() => update({ scannedInvoices: (job.scannedInvoices ?? []).filter((x) => x.id !== si.id) })} />
             ))}
-            {job.status !== 'paid' && <ScanInvoice gst={settings.gstRegistered} onAdd={(lines) => update({ lineItems: [...job.lineItems, ...lines] })} />}
+            {(job.status !== 'paid' || isAdmin) && <ScanInvoice gst={settings.gstRegistered}
+              onAdd={job.status !== 'paid' ? (lines) => update({ lineItems: [...job.lineItems, ...lines] }) : undefined}
+              onCost={isAdmin ? (c) => update({ partsCosts: [...(job.partsCosts ?? []), c] }) : undefined} />}
           </section>
           <SplitJob job={job} update={update} />
           <div className="row wrap">

@@ -176,6 +176,8 @@ export interface Job {
   doneRepairs?: string[];
   /** Individual lines the technician has ticked off on the Work to do list */
   doneLines?: string[];
+  /** Supplier invoices scanned just to record what the parts cost (ex GST) – not added to the bill */
+  partsCosts?: PartsCost[];
   scannedInvoices?: import('./ai/ScanInvoice').ScannedInvoice[];
   collectedAt?: string;
   /** Time clocked on this job (technician timesheets) */
@@ -403,4 +405,13 @@ export interface NotifySettings {
   reviews?: { enabled: boolean; url: string; delayHours: number; enabledAt?: number };
   /** Automatic "your car is due for a service" texts */
   serviceReminders?: { enabled: boolean; daysBefore: number };
+}
+
+export interface PartsCost {
+  id: string;
+  at: string;
+  supplier: string;
+  invoiceNumber?: string;
+  /** What the parts cost, ex GST */
+  total: number;
 }

@@ -3,7 +3,7 @@ import Ico from '../components/Ico';
 import { Camera, FileText, Hourglass, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
-import type { LineItem } from '../types';
+import type { LineItem, PartsCost } from '../types';
 import { fromShown, money, toShown, uid } from '../utils';
 import { useSettings } from '../hooks';
 import { aiAssist } from './ai';
@@ -39,9 +39,11 @@ async function shrink(file: File): Promise<string> {
 }
 
 /** Billing tab: photograph the Repco / Burson invoice – the parts go on the job with your cost and markup. */
-export default function ScanInvoice({ gst = true, onAdd, tech = false, onSend, pending, onDismiss }: {
+export default function ScanInvoice({ gst = true, onAdd, onCost, tech = false, onSend, pending, onDismiss }: {
   gst?: boolean;
   onAdd?: (lines: LineItem[]) => void;
+  /** Just record what the parts cost (for profit) without adding them to the bill. */
+  onCost?: (c: PartsCost) => void;
   /** Technician app: no prices – the scan is sent to the office instead of going on the bill. */
   tech?: boolean;
   onSend?: (s: ScannedInvoice) => void;
@@ -124,7 +126,7 @@ export default function ScanInvoice({ gst = true, onAdd, tech = false, onSend, p
           <input type="file" accept="image/*" capture="environment" hidden disabled={busy}
             onChange={(e) => { void scan(e.target.files?.[0]); e.target.value = ''; }} />
         </label>
-        <span className="small muted">{tech ? 'Photo of the Repco, Burson etc. receipt – it goes to the office to add to the bill.' : 'Photo of the Repco, Burson etc. receipt – the parts go on the job with your markup.'}</span>
+        <span className="small muted">{tech ? 'Photo of the Repco, Burson etc. receipt – it goes to the office to add to the bill.' : onAdd ? 'Photo of the Repco, Burson etc. receipt – add the parts to the job, or just record what they cost for your profit.' : 'Photo of the Repco, Burson etc. receipt – records what the parts cost for your profit.'}</span>
         {err && <p className="error">{err}</p>}
       </div>
     );
@@ -135,13 +137,13 @@ export default function ScanInvoice({ gst = true, onAdd, tech = false, onSend, p
       <div className="row between wrap">
         <strong><Ico n={FileText} />{read.supplier || 'Supplier invoice'}{read.invoiceNumber ? ` #${read.invoiceNumber}` : ''}
           {pending && <small className="muted" style={{ fontWeight: 400 }}> · scanned by {pending.by} {new Date(pending.at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}</small>}</strong>
-        {!tech && rows.some((r) => r.rrp) && (
+        {!tech && !!onAdd && rows.some((r) => r.rrp) && (
           <div className="seg two scan-unit" style={{ width: '100%' }}>
             <button type="button" className={pricing === 'rrp' ? 'on solid' : ''} onClick={() => setPricing('rrp')}>Charge RRP</button>
             <button type="button" className={pricing === 'markup' ? 'on solid' : ''} onClick={() => setPricing('markup')}>Cost + {markup}%</button>
           </div>
         )}
-        {!tech && <label className="small">{rows.some((r) => r.rrp) && pricing === 'rrp' ? 'Markup (no RRP)' : 'Markup'} <input type="number" inputMode="numeric" className="unit-in" value={markup}
+        {!tech && !!onAdd && <label className="small">{rows.some((r) => r.rrp) && pricing === 'rrp' ? 'Markup (no RRP)' : 'Markup'} <input type="number" inputMode="numeric" className="unit-in" value={markup}
           onChange={(e) => applyMarkup(Number(e.target.value) || 0)} /> %</label>}
       </div>
       {read.note && <p className="small muted" style={{ margin: '4px 0' }}><Ico n={TriangleAlert} />{read.note}</p>}
@@ -165,7 +167,7 @@ export default function ScanInvoice({ gst = true, onAdd, tech = false, onSend, p
               <label><span>{r.perLitre ? 'Litres' : 'Qty'}</span>
                 <NumberInput value={r.qty} onChange={(qty) => setRow(i, { qty })} /></label>
               {!tech && <label><span>Cost {r.perLitre ? '/ L' : 'each'}{inc ? ' inc GST' : ''}</span><output>{money(toShown(r.cost, inc))}{r.rrp ? <small className="muted">&nbsp;· RRP {money(r.rrp * 1.1)}</small> : null}</output></label>}
-              {!tech && <label><span>Charge {r.perLitre ? '/ L' : 'each'} ({inc ? 'inc' : 'ex'} GST)</span>
+              {!tech && !!onAdd && <label><span>Charge {r.perLitre ? '/ L' : 'each'} ({inc ? 'inc' : 'ex'} GST)</span>
                 <NumberInput step="0.01" value={toShown(r.sell, inc)} onChange={(n) => setRow(i, { sell: fromShown(n, inc) })} /></label>}
             </div>
           </div>
@@ -182,14 +184,22 @@ export default function ScanInvoice({ gst = true, onAdd, tech = false, onSend, p
         </div>
       ) : (<>
       <p className="small" style={{ margin: '6px 0' }}>
-        {chosen.length} part{chosen.length === 1 ? '' : 's'}: cost {money(costTotal)}, charging {money(sellTotal)} ex GST
-        {gst ? ` (${money(sellTotal * 1.1)} inc GST)` : ''} – profit {money(sellTotal - costTotal)}
+        {onAdd ? (<>
+          {chosen.length} part{chosen.length === 1 ? '' : 's'}: cost {money(costTotal)}, charging {money(sellTotal)} ex GST
+          {gst ? ` (${money(sellTotal * 1.1)} inc GST)` : ''} – profit {money(sellTotal - costTotal)}
+        </>) : <>{chosen.length} part{chosen.length === 1 ? '' : 's'}: cost {money(costTotal)} ex GST{gst ? ` (${money(costTotal * 1.1)} inc GST)` : ''}. Untick anything that isn't for this job.</>}
       </p>
       <div className="row wrap">
-        <button className="btn primary grow" disabled={!chosen.length} onClick={() => {
-          onAdd?.(chosen.map((r) => ({ id: uid(), type: 'part', description: r.perLitre && !/\b(per )?litre|\/ ?L\b/i.test(r.description) ? `${r.description} (per litre)` : r.description, qty: r.qty, unitPrice: r.sell, cost: r.cost })));
+        {onCost && (
+          <button className={`btn grow${onAdd ? '' : ' primary'}`} disabled={!chosen.length} onClick={() => {
+            onCost({ id: uid(), at: new Date().toISOString(), supplier: read.supplier || '', invoiceNumber: read.invoiceNumber || undefined, total: round(costTotal) });
+            setRead(null); setRows([]); onDismiss?.();
+          }}>Just record the cost ({money(toShown(costTotal, inc))})</button>
+        )}
+        {onAdd && <button className="btn primary grow" disabled={!chosen.length} onClick={() => {
+          onAdd(chosen.map((r) => ({ id: uid(), type: 'part', description: r.perLitre && !/\b(per )?litre|\/ ?L\b/i.test(r.description) ? `${r.description} (per litre)` : r.description, qty: r.qty, unitPrice: r.sell, cost: r.cost })));
           setRead(null); setRows([]); onDismiss?.();
-        }}>Add {chosen.length} to the job</button>
+        }}>Add {chosen.length} to the job</button>}
         {pending
           ? <button className="btn ghost" onClick={() => confirm('Remove this scanned invoice without adding it?') && onDismiss?.()}>Remove</button>
           : <button className="btn ghost" onClick={() => { setRead(null); setRows([]); }}>Cancel</button>}
