@@ -1,6 +1,7 @@
 import { Download } from 'lucide-react';
 import Ico from '../components/Ico';
 import { jobProfit } from '../profit';
+import TakeHome from '../components/TakeHome';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -162,6 +163,8 @@ export default function Reports() {
         </Link>
         <div className="stat"><span className="stat-value">{r.booked.length}/{r.quotes.length}</span><span className="stat-label">New jobs booked{r.online ? ` · ${r.online} online` : ''}</span></div>
       </div>
+
+      <TakeHome jobs={jobs} stock={r.stockMap} settings={settings} />
 
       <section className="card">
         <h2>{basis === 'paid' ? 'Takings' : 'Invoiced'} – last 12 months</h2>

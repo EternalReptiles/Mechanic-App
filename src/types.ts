@@ -336,6 +336,8 @@ export interface Settings {
   bankName: string;
   /** Type and show line prices including GST (stored ex GST, GST worked out as usual) */
   pricesIncGst?: boolean;
+  /** Reports: % of profit to put aside for income tax when working out what can be transferred out */
+  taxSetAside?: number;
   /** Invoices ask for bank transfer first (card is the backup) */
   preferBankTransfer?: boolean;
   bsb: string;

@@ -1000,3 +1000,10 @@ h2 .ico, h3 .ico { color: var(--primary); }
 
 .msg-preview { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; }
 .msg-preview p { margin: 4px 0 0; word-break: break-word; }
+
+/* Reports: what you can transfer out, per day */
+.take-days { margin-top: 6px; }
+.take-day { padding: 8px 0; border-top: 1px solid var(--border); }
+.take-day:first-child { border-top: 0; }
+.take-day .row strong:last-child { font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+.warn-text { color: #b45309; }
