@@ -1,4 +1,5 @@
 import PublicInvoice from './portal/PublicInvoice';
+import Unsubscribe from './portal/Unsubscribe';
 import CustomerPortal from './portal/CustomerPortal';
 import InstallApp from './components/InstallApp';
 import { NavLink, Route, Routes } from 'react-router-dom';
@@ -168,6 +169,7 @@ export default function App() {
       <Route path="/book/:slug" element={<BookingPage />} />
       <Route path="/my/:token" element={<CustomerPortal />} />
       <Route path="/i/:token" element={<PublicInvoice />} />
+      <Route path="/unsubscribe/:token" element={<Unsubscribe />} />
       <Route path="*" element={<StaffApp />} />
     </Routes>
   );
