@@ -28,18 +28,25 @@ export default function JobProfit({ job, update }: { job: Job; update: (p: Parti
   const setCost = (id: string, n: number) =>
     update({ lineItems: job.lineItems.map((l) => (l.id === id ? { ...l, cost: n > 0 ? Math.round((n / g) * 10000) / 10000 : undefined } : l)) });
   const shown = (id: string) => { const c = costOf(id); return c === undefined ? undefined : Math.round(c * g * 100) / 100; };
+  const gstDue = settings.gstRegistered ? Math.round(p.sales * 10) / 100 : 0;
+  const rate = settings.taxSetAside ?? 25;
+  const incomeTax = Math.round(Math.max(0, p.profit) * rate) / 100;
   const margin = p.sales ? Math.round((p.profit / p.sales) * 100) : 0;
 
   return (
     <div className="job-profit">
       <button type="button" className="link" style={{ padding: 0 }} onClick={() => setOpen((o) => !o)}>
-        <Ico n={CircleDollarSign} />Profit {money(p.profit)}{inc ? ' ex GST' : ''} <span className="muted small">({margin}% · parts cost {money(p.partsCost * g)}{inc ? ' inc GST' : ''})</span> {open ? '▾' : '▸'}
+        <Ico n={CircleDollarSign} />Profit {money(p.profit)} <span className="muted small">({margin}%) · tax {money(gstDue + incomeTax)}</span> {open ? '▾' : '▸'}
       </button>
       {open && (
-        <div className="small" style={{ margin: '4px 0' }}>
-          Sales {money(p.sales)} ex GST − parts {money(p.partsCost)} ex GST = <strong>{money(p.profit)} profit</strong>
-          {settings.gstRegistered && <span className="muted"> (GST of {money(p.sales * 0.1)} isn't yours, so it's left out)</span>}
-        </div>
+        <table className="report-table small" style={{ margin: '6px 0' }}><tbody>
+          <tr><td>Customer pays</td><td>{money(p.sales + gstDue)}</td></tr>
+          {settings.gstRegistered && <tr><td>GST to pay the ATO</td><td>– {money(gstDue)}</td></tr>}
+          <tr><td>Parts cost (ex GST)</td><td>– {money(p.partsCost)}</td></tr>
+          <tr><td>Profit before tax</td><td>{money(p.profit)}</td></tr>
+          <tr><td>Income tax to put aside ({rate}%)</td><td>– {money(incomeTax)}</td></tr>
+          <tr className="total"><td>Yours to keep</td><td>{money(p.profit - incomeTax)}</td></tr>
+        </tbody></table>
       )}
       {open && p.recorded && (
         <div className="profit-rows">

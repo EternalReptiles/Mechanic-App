@@ -112,7 +112,7 @@ export default function Reports() {
       const t = typeof v === 'number' ? v.toFixed(2) : v;
       return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
     };
-    const head = ['Invoice date', 'Paid date', 'Job #', 'Customer', 'Rego', 'Work', 'Ex GST', 'GST', 'Total', 'Status', 'Paid by', 'Source', 'Parts cost', 'Profit'];
+    const head = ['Invoice date', 'Paid date', 'Job #', 'Customer', 'Rego', 'Work', 'Ex GST', 'GST', 'Total', 'Status', 'Paid by', 'Source', 'Parts cost', 'Profit', 'Income tax to put aside'];
     const rows = [...r.paid]
       .sort((a, b) => (a.invoicedAt || a.paidAt).localeCompare(b.invoicedAt || b.paidAt))
       .map((j) => {
@@ -122,7 +122,7 @@ export default function Reports() {
           vehicles.find((v) => v.id === j.vehicleId)?.rego ?? '', j.title, t.subtotal, t.gst, t.total,
           j.status === 'paid' ? 'Paid' : 'Owing', j.status === 'paid' ? PAYMENT_LABEL[j.paymentMethod || 'other'] ?? 'Other' : '',
           j.imported ?? 'Spannr',
-          ...(j.imported ? ['', ''] : (() => { const p = jobProfit(j, r.stockMap); return [p.partsCost, p.profit]; })()),
+          ...(j.imported ? ['', '', ''] : (() => { const p = jobProfit(j, r.stockMap); return [p.partsCost, p.profit, Math.max(0, p.profit) * (settings.taxSetAside ?? 25) / 100]; })()),
         ];
       });
     const sum = (i: number) => rows.reduce((t, row) => t + (Number(row[i]) || 0), 0);
