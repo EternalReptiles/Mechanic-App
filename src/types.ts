@@ -174,6 +174,8 @@ export interface Job {
   preferredTime?: 'morning' | 'afternoon' | 'any';
   /** Repairs the technician has ticked off on the Work to do list */
   doneRepairs?: string[];
+  /** Individual lines the technician has ticked off on the Work to do list */
+  doneLines?: string[];
   scannedInvoices?: import('./ai/ScanInvoice').ScannedInvoice[];
   collectedAt?: string;
   /** Time clocked on this job (technician timesheets) */
