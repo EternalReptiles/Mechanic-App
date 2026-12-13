@@ -87,6 +87,7 @@ export default function JobPage() {
   const [job, setJob] = useState<Job | null | undefined>(undefined);
   const [signing, setSigning] = useState(false);
   const [sentCount, setSentCount] = useState(0);
+  const [paying, setPaying] = useState<{ method: PaymentMethod; day: string } | null>(null);
   const deleted = useRef(false);
 
   const customer = useLiveQuery(() => (job?.customerId ? db.customers.get(job.customerId) : undefined), [job?.customerId]);
@@ -126,12 +127,12 @@ export default function JobPage() {
   const updateVehicle = (patch: Partial<Vehicle>) => vehicle && db.vehicles.update(vehicle.id, patch);
   const setTab = (t: Tab) => setParams({ tab: t }, { replace: true });
 
-  function setStatus(to: JobStatus, paymentMethod?: PaymentMethod) {
+  function setStatus(to: JobStatus, paymentMethod?: PaymentMethod, paidAt?: string) {
     const patch: Partial<Job> = { status: to, ...(['completed', 'invoiced', 'paid', 'cancelled', 'waiting'].includes(to) ? stopAllPatch(job!) : {}) };
     const now = new Date().toISOString();
     if ((to === 'invoiced' || to === 'paid') && !job!.invoicedAt) patch.invoicedAt = now;
     if (to === 'paid') {
-      patch.paidAt = job!.paidAt || now;
+      patch.paidAt = paidAt || job!.paidAt || now;
       if (paymentMethod) patch.paymentMethod = paymentMethod;
     }
     if (['completed', 'invoiced', 'paid'].includes(to) && !['completed', 'invoiced', 'paid'].includes(job!.status)) Object.assign(patch, autoWorkNotes(job!, vehicle, settings));
@@ -202,9 +203,24 @@ export default function JobPage() {
           <span className="small muted">Payment received ({money(t.total)}):</span>
           <div className="row">
             {(['cash', 'card', 'transfer'] as const).map((m) => (
-              <button key={m} className="btn primary grow" onClick={() => setStatus('paid', m)}>{PAYMENT_LABEL[m]}</button>
+              <button key={m} className={`btn grow${paying?.method === m ? ' primary' : paying ? '' : ' primary'}`}
+                onClick={() => setPaying({ method: m, day: dayKey(new Date()) })}>{PAYMENT_LABEL[m]}</button>
             ))}
           </div>
+          {paying && (
+            <div className="row wrap pay-confirm">
+              <label className="row small" style={{ gap: 8 }}>Paid on
+                <input type="date" value={paying.day} max={dayKey(new Date())} onChange={(e) => e.target.value && setPaying({ ...paying, day: e.target.value })} />
+              </label>
+              <button className="btn primary grow" onClick={() => {
+                const [y, m, d] = paying.day.split('-').map(Number);
+                const today = paying.day === dayKey(new Date());
+                setStatus('paid', paying.method, today ? undefined : new Date(y, m - 1, d, 12).toISOString());
+                setPaying(null);
+              }}>✓ Confirm {PAYMENT_LABEL[paying.method].toLowerCase()} payment</button>
+              <button className="btn ghost" onClick={() => setPaying(null)}>Cancel</button>
+            </div>
+          )}
         </div>
       )}
       {job.status === 'paid' && (
