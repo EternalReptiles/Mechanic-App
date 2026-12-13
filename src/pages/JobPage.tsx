@@ -135,6 +135,8 @@ export default function JobPage() {
       patch.paidAt = paidAt || job!.paidAt || now;
       if (paymentMethod) patch.paymentMethod = paymentMethod;
     }
+    // Taking a job back from paid (e.g. tapped Cash by mistake): it's not paid any more.
+    if (job!.status === 'paid' && to !== 'paid') { patch.paidAt = ''; patch.paymentMethod = undefined; }
     if (['completed', 'invoiced', 'paid'].includes(to) && !['completed', 'invoiced', 'paid'].includes(job!.status)) Object.assign(patch, autoWorkNotes(job!, vehicle, settings));
     if (to === 'invoiced') setTab('billing');
     update(patch);
@@ -227,6 +229,11 @@ export default function JobPage() {
         <p className="paid-note">
           ✓ Paid {job.paymentMethod ? `by ${PAYMENT_LABEL[job.paymentMethod].toLowerCase()} ` : ''}
           {job.paidAt && `on ${new Date(job.paidAt).toLocaleDateString('en-AU')}`}
+          <button className="link small" style={{ marginLeft: 8 }} onClick={() => {
+            if (confirm(job.paymentMethod === 'card'
+              ? 'Mark this job as not paid yet? (This only changes the job – it doesn\'t refund a card payment.)'
+              : 'Mark this job as not paid yet?')) setStatus('invoiced');
+          }}>Undo</button>
         </p>
       )}
 
