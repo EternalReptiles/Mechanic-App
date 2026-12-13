@@ -210,17 +210,20 @@ export default function JobPage() {
             ))}
           </div>
           {paying && (
-            <div className="row wrap pay-confirm">
-              <label className="row small" style={{ gap: 8 }}>Paid on
+            <div className="pay-confirm">
+              <label className="pay-date">
+                <span className="small muted">Paid on</span>
                 <input type="date" value={paying.day} max={dayKey(new Date())} onChange={(e) => e.target.value && setPaying({ ...paying, day: e.target.value })} />
               </label>
-              <button className="btn primary grow" onClick={() => {
-                const [y, m, d] = paying.day.split('-').map(Number);
-                const today = paying.day === dayKey(new Date());
-                setStatus('paid', paying.method, today ? undefined : new Date(y, m - 1, d, 12).toISOString());
-                setPaying(null);
-              }}>✓ Confirm {PAYMENT_LABEL[paying.method].toLowerCase()} payment</button>
-              <button className="btn ghost" onClick={() => setPaying(null)}>Cancel</button>
+              <div className="row">
+                <button className="btn primary grow" onClick={() => {
+                  const [y, m, d] = paying.day.split('-').map(Number);
+                  const today = paying.day === dayKey(new Date());
+                  setStatus('paid', paying.method, today ? undefined : new Date(y, m - 1, d, 12).toISOString());
+                  setPaying(null);
+                }}>✓ Confirm {PAYMENT_LABEL[paying.method].toLowerCase()}</button>
+                <button className="btn ghost" onClick={() => setPaying(null)}>Cancel</button>
+              </div>
             </div>
           )}
         </div>

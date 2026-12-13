@@ -1007,5 +1007,6 @@ h2 .ico, h3 .ico { color: var(--primary); }
 .take-day:first-child { border-top: 0; }
 .take-day .row strong:last-child { font-variant-numeric: tabular-nums; font-size: 1.05rem; }
 .warn-text { color: #b45309; }
-.pay-confirm { margin-top: 8px; gap: 8px; align-items: center; }
-.pay-confirm input[type=date] { width: auto; }
+.pay-confirm { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.pay-date { display: flex; align-items: center; gap: 10px; }
+.pay-date input[type=date] { flex: 1; min-width: 0; }
