@@ -30,7 +30,9 @@ export default function Admin() {
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<'all' | 'trial' | 'paying' | 'expired' | 'closed'>('all');
-  const cs = useSpannrAlerts()?.clicksend;
+  const alerts = useSpannrAlerts();
+  const cs = alerts?.clicksend;
+  const mm = alerts?.mobilemessage;
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('admin_overview');
@@ -58,6 +60,7 @@ export default function Admin() {
   const all = rows.filter((r) => !r.closed_at);
   const mrr = rows.reduce((s, r) => s + monthly(r), 0);
   const stats = [
+    ...(mm?.credits != null ? [{ v: mm.credits.toLocaleString(), l: `Mobile Message texts left${mm.low ? ' – LOW, top up' : ''}` }] : []),
     ...(cs?.balance != null ? [{ v: money(cs.balance), l: `ClickSend credit${cs.low ? ' – LOW, top up' : ''}` }] : []),
     { v: all.length, l: 'Businesses' },
     { v: all.filter((r) => r.effective === 'trial').length, l: 'On trial' },
@@ -120,7 +123,7 @@ export default function Admin() {
             <span><Ico n={Users} />{r.users} users</span>
             <span><Ico n={Wrench} />{r.jobs} jobs</span>
             <span><Ico n={Contact} />{r.customers} customers</span>
-            <span><Ico n={MessageSquare} />{r.sms_used}/{r.sms_allowance} texts{Number(r.sms_cost) ? ` · ${money(Number(r.sms_cost))} ClickSend` : ''}</span>
+            <span><Ico n={MessageSquare} />{r.sms_used}/{r.sms_allowance} texts{Number(r.sms_cost) ? ` · ${money(Number(r.sms_cost))} text cost` : ''}</span>
             <span><Ico n={Mail} />{r.emails_month} emails</span>
             <span><Ico n={CreditCard} />{r.card_payments === 'active' ? 'Card payments on' : r.card_payments ? `Card payments ${r.card_payments}` : 'No card payments'}</span>
             <span>Last active {ago(r.last_activity)}</span>
