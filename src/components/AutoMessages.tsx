@@ -76,6 +76,10 @@ export default function AutoMessages({ s, onChange }: { s: Settings; onChange: (
         <span>Send a receipt with the paid invoice when a customer pays by card</span>
       </label>
       <label className="field checkbox wide">
+        <input type="checkbox" checked={s.replyEmails !== false} onChange={(e) => onChange({ ...s, replyEmails: e.target.checked })} />
+        <span>Email me when a customer texts back <span className="muted">(you always get a Spannr notification on your phone)</span></span>
+      </label>
+      <label className="field checkbox wide">
         <input type="checkbox" checked={!!sv.enabled} onChange={(e) => set({ serviceReminders: { ...sv, enabled: e.target.checked } })} />
         <span>Remind customers when their car is due for a service</span>
       </label>

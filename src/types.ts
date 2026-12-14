@@ -338,6 +338,8 @@ export interface Settings {
   pricesIncGst?: boolean;
   /** Reports: % of profit to put aside for income tax when working out what can be transferred out */
   taxSetAside?: number;
+  /** false = no email when a customer texts back (push notification only). */
+  replyEmails?: boolean;
   /** Invoices ask for bank transfer first (card is the backup) */
   preferBankTransfer?: boolean;
   bsb: string;
