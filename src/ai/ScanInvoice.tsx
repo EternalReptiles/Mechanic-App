@@ -1,6 +1,6 @@
 import NumberInput from '../components/NumberInput';
 import Ico from '../components/Ico';
-import { Camera, FileText, Hourglass, TriangleAlert } from 'lucide-react';
+import { Camera, FileText, Hourglass, Images, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
 import type { LineItem, PartsCost } from '../types';
@@ -38,6 +38,16 @@ async function shrink(file: File): Promise<string> {
   return c.toDataURL('image/jpeg', 0.82).split(',')[1];
 }
 
+/** A PDF as base64 (no shrinking). */
+function readBase64(file: File): Promise<string> {
+  return new Promise((ok, fail) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(',')[1] ?? '');
+    r.onerror = () => fail(new Error("Couldn't open that file."));
+    r.readAsDataURL(file);
+  });
+}
+
 /** Billing tab: photograph the Repco / Burson invoice – the parts go on the job with your cost and markup. */
 export default function ScanInvoice({ gst = true, onAdd, onCost, tech = false, onSend, pending, onDismiss }: {
   gst?: boolean;
@@ -67,8 +77,11 @@ export default function ScanInvoice({ gst = true, onAdd, onCost, tech = false, o
     setErr('');
     setBusy(true);
     try {
-      const image = await shrink(file);
-      const r = await aiAssist<Read>('invoice', businessId, { image, mediaType: 'image/jpeg' });
+      const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+      if (pdf && file.size > 4_000_000) throw new Error('That PDF is too big (over 4 MB) – try a screenshot of it instead.');
+      if (!pdf && !file.type.startsWith('image/')) throw new Error('Choose a photo or a PDF of the invoice.');
+      const image = pdf ? await readBase64(file) : await shrink(file);
+      const r = await aiAssist<Read>('invoice', businessId, { image, mediaType: pdf ? 'application/pdf' : 'image/jpeg' });
       if (!r.readable) throw new Error(r.note || "Couldn't read that invoice – try a clearer, closer photo.");
       setRead(r);
       setRows(r.lines.map((l) => ({
@@ -121,12 +134,21 @@ export default function ScanInvoice({ gst = true, onAdd, onCost, tech = false, o
   if (!read) {
     return (
       <div className="scan-invoice">
-        <label className={`btn${busy ? ' disabled' : ''}`}>
-          {busy ? <><Ico n={Hourglass} />Reading the invoice…</> : <><Ico n={Camera} />Scan a parts invoice</>}
-          <input type="file" accept="image/*" capture="environment" hidden disabled={busy}
-            onChange={(e) => { void scan(e.target.files?.[0]); e.target.value = ''; }} />
-        </label>
-        <span className="small muted">{tech ? 'Photo of the Repco, Burson etc. receipt – it goes to the office to add to the bill.' : onAdd ? 'Photo of the Repco, Burson etc. receipt – add the parts to the job, or just record what they cost for your profit.' : 'Photo of the Repco, Burson etc. receipt – records what the parts cost for your profit.'}</span>
+        {busy ? <span className="btn disabled"><Ico n={Hourglass} />Reading the invoice…</span> : (
+          <div className="scan-btns">
+            <label className="btn">
+              <Ico n={Camera} />Scan a parts invoice
+              <input type="file" accept="image/*" capture="environment" hidden
+                onChange={(e) => { void scan(e.target.files?.[0]); e.target.value = ''; }} />
+            </label>
+            <label className="btn">
+              <Ico n={Images} />Photo or PDF
+              <input type="file" accept="image/*,application/pdf,.pdf" hidden
+                onChange={(e) => { void scan(e.target.files?.[0]); e.target.value = ''; }} />
+            </label>
+          </div>
+        )}
+        <span className="small muted">{tech ? 'Take a photo of the Repco, Burson etc. receipt, or choose a saved photo or PDF – it goes to the office to add to the bill.' : onAdd ? 'Take a photo of the Repco, Burson etc. receipt, or choose a saved photo or emailed PDF – add the parts to the job, or just record what they cost for your profit.' : 'Take a photo of the Repco, Burson etc. receipt, or choose a saved photo or emailed PDF – records what the parts cost for your profit.'}</span>
         {err && <p className="error">{err}</p>}
       </div>
     );

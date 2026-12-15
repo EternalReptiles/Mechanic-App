@@ -894,6 +894,9 @@ button.stat { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 /* Scan a parts invoice */
 .scan-invoice { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 .scan-invoice label.btn { align-self: flex-start; cursor: pointer; }
+.scan-invoice .scan-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.scan-invoice .scan-btns label.btn { align-self: auto; }
+.scan-invoice > .btn.disabled { align-self: flex-start; }
 .card-inset { border: 1px dashed var(--border); border-radius: 12px; padding: 10px; }
 .scan-rows { display: flex; flex-direction: column; gap: 6px; }
 .scan-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
