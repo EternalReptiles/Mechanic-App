@@ -309,7 +309,7 @@ export default function JobPage() {
             {vehicle && (
               <div className="grid two-up vehicle-extra">
                 <Field label="Odometer (km)">
-                  <input inputMode="numeric" value={job.odometer} placeholder={vehicle.odometer ? `Last: ${vehicle.odometer}` : ''}
+                  <input inputMode="numeric" name="odometer" autoComplete="off" value={job.odometer} placeholder={vehicle.odometer ? `Last: ${vehicle.odometer}` : ''}
                     onChange={(e) => {
                       update({ odometer: e.target.value, tasks: tasksWithOdometer(job.tasks, e.target.value) });
                       updateVehicle({ odometer: e.target.value });

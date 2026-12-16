@@ -94,12 +94,13 @@ export default function TechJob() {
         {(
           <label className="tech-odo">
             <span>Speedo (km)</span>
-            <input inputMode="numeric" value={job.odometer} placeholder={vehicle?.odometer ? `Last: ${Number(vehicle.odometer).toLocaleString('en-AU')}` : 'e.g. 125000'}
+            <input inputMode="numeric" name="odometer" autoComplete="off" value={job.odometer} placeholder={vehicle?.odometer ? `Last: ${Number(vehicle.odometer).toLocaleString('en-AU')}` : 'e.g. 125000'}
               onChange={(e) => {
                 const odometer = e.target.value.replace(/[^\d]/g, '');
                 update({ odometer, tasks: tasksWithOdometer(job.tasks, odometer) });
-                if (odometer && vehicle) void db.vehicles.update(vehicle.id, { odometer });
-              }} />
+              }}
+              // The car's reading is updated once typing is done, not on every digit.
+              onBlur={() => { if (job.odometer && vehicle && job.odometer !== vehicle.odometer) void db.vehicles.update(vehicle.id, { odometer: job.odometer }); }} />
           </label>
         )}
         <h2 style={{ marginTop: 10 }}>{job.title || 'Job'}</h2>

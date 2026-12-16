@@ -1013,3 +1013,6 @@ h2 .ico, h3 .ico { color: var(--primary); }
 .pay-confirm { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .pay-date { display: flex; align-items: center; gap: 10px; }
 .pay-date input[type=date] { flex: 1; min-width: 0; }
+
+/* Phone keyboard open: hide the bottom tabs (they'd float over the page above the keyboard). */
+@media (max-width: 1023px) { body.kb-open .bottom-nav { display: none; } }
