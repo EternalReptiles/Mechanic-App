@@ -485,20 +485,42 @@ export default function JobPage() {
           ) : null}
         </section>
         <AiQuote job={job} vehicle={vehicle} labourRate={settings.labourRate} update={update} />
-        {!can('walkarounds') ? <Upgrade feature="walkarounds" what="Video walk-arounds" /> : <WalkaroundSection
-          job={job}
-          onAddLines={(lines, walkId) =>
-            update({
-              lineItems: [...job.lineItems, ...lines], appliedWalkarounds: [...(job.appliedWalkarounds ?? []), walkId],
-              approvedWork: { at: new Date().toISOString(), repairs: [...new Set(lines.map((l) => l.repair || l.description))].slice(0, 6) },
-            })
-          }
-        />}
+        {!can('walkarounds') ? <Upgrade feature="walkarounds" what="Video walk-arounds" /> : <WalkaroundSection job={job} showList={false} />}
         </>
       )}
 
       {tab === 'billing' && (
         <>
+          {/* Quotes and walk-arounds sent, what the customer approved, and adding it to the job – first, so it's seen before the bill. */}
+          <ApprovalList
+            job={job}
+            kinds={['quote', 'walkaround', 'completion']}
+            onAddLines={(lines, walkId) =>
+              update({
+                lineItems: [...job.lineItems, ...lines], appliedWalkarounds: [...(job.appliedWalkarounds ?? []), walkId],
+                approvedWork: { at: new Date().toISOString(), repairs: [...new Set(lines.map((l) => l.repair || l.description))].slice(0, 6) },
+              })
+            }
+            refreshKey={sentCount}
+            onApplyQuote={(w) => {
+              // Keep only the repairs the customer approved, and note the declined ones on the job.
+              const qo = quoteOutcome(w.decisions);
+              const declinedRepairs = (w.content.repairs ?? []).filter((r) => qo?.items[r.id] === 'declined');
+              const dropIds = new Set(declinedRepairs.flatMap((r) => r.lineIds));
+              const when = new Date(w.responded_at!).toLocaleDateString('en-AU');
+              const note = `Recommended but declined by customer on ${when}: ${declinedRepairs.map((r) => r.title).join(', ')}.`;
+              const approvedRepairs = (w.content.repairs ?? []).filter((r) => qo?.items[r.id] !== 'declined').map((r) => r.title);
+              const pw = preferredWhen(w.decisions);
+              update({
+                ...(pw && !job.scheduledStart ? { preferredDate: pw.date, preferredTime: pw.time } : {}),
+                ...(qo?.outcome !== 'declined' ? { approvedWork: { at: w.responded_at!, repairs: approvedRepairs.length ? approvedRepairs : [w.content.title || 'the quote'] } } : {}),
+                lineItems: job.lineItems.filter((l) => !dropIds.has(l.id)),
+                workNotes: [job.workNotes.trim(), note].filter(Boolean).join('\n'),
+                appliedWalkarounds: [...(job.appliedWalkarounds ?? []), w.id],
+                status: job.status === 'quote' && qo?.outcome !== 'declined' ? 'scheduled' : job.status,
+              });
+            }}
+          />
           {job.status !== 'paid' && job.lineItems.length > 0 && (
             <TapToPay job={job} customer={customer} businessName={settings.businessName}
               onPaid={(paidAt) => update({ status: 'paid', paymentMethod: 'card', paidAt, invoicedAt: job.invoicedAt || paidAt })} />
@@ -544,29 +566,6 @@ export default function JobPage() {
           ) : (
             <Upgrade feature="signoffs" what="Remote quote approval and sign-off" />
           )}
-          <ApprovalList
-            job={job}
-            kinds={['quote', 'completion']}
-            refreshKey={sentCount}
-            onApplyQuote={(w) => {
-              // Keep only the repairs the customer approved, and note the declined ones on the job.
-              const qo = quoteOutcome(w.decisions);
-              const declinedRepairs = (w.content.repairs ?? []).filter((r) => qo?.items[r.id] === 'declined');
-              const dropIds = new Set(declinedRepairs.flatMap((r) => r.lineIds));
-              const when = new Date(w.responded_at!).toLocaleDateString('en-AU');
-              const note = `Recommended but declined by customer on ${when}: ${declinedRepairs.map((r) => r.title).join(', ')}.`;
-              const approvedRepairs = (w.content.repairs ?? []).filter((r) => qo?.items[r.id] !== 'declined').map((r) => r.title);
-              const pw = preferredWhen(w.decisions);
-              update({
-                ...(pw && !job.scheduledStart ? { preferredDate: pw.date, preferredTime: pw.time } : {}),
-                ...(qo?.outcome !== 'declined' ? { approvedWork: { at: w.responded_at!, repairs: approvedRepairs.length ? approvedRepairs : [w.content.title || 'the quote'] } } : {}),
-                lineItems: job.lineItems.filter((l) => !dropIds.has(l.id)),
-                workNotes: [job.workNotes.trim(), note].filter(Boolean).join('\n'),
-                appliedWalkarounds: [...(job.appliedWalkarounds ?? []), w.id],
-                status: job.status === 'quote' && qo?.outcome !== 'declined' ? 'scheduled' : job.status,
-              });
-            }}
-          />
           {job.status === 'paid' && (
             <div className="grid two-up">
               <Field label="Payment method">

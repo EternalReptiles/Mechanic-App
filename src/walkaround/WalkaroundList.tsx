@@ -134,7 +134,12 @@ export default function ApprovalList({
 }
 
 /** Inspection tab: start a new video walk-around and see earlier ones. */
-export function WalkaroundSection({ job, onAddLines }: { job: Job; onAddLines: (lines: Job['lineItems'], walkId: string) => void }) {
+export function WalkaroundSection({ job, onAddLines, showList = true }: {
+  job: Job;
+  onAddLines?: (lines: Job['lineItems'], walkId: string) => void;
+  /** Office app: sent walk-arounds and approvals are listed on the Billing tab instead. */
+  showList?: boolean;
+}) {
   return (
     <section className="card">
       <h2><Ico n={Video} />Video walk-around</h2>
@@ -142,7 +147,9 @@ export function WalkaroundSection({ job, onAddLines }: { job: Job; onAddLines: (
         Film the car, list what it needs with prices, and send it. The customer approves or declines each item and signs.
       </p>
       <Link className="btn primary block" to={`/jobs/${job.id}/video`}><Ico n={Video} />New video walk-around</Link>
-      <ApprovalList job={job} kinds={['walkaround']} onAddLines={onAddLines} />
+      {showList
+        ? <ApprovalList job={job} kinds={['walkaround']} onAddLines={onAddLines} />
+        : <p className="muted small" style={{ marginBottom: 0 }}>Sent walk-arounds and what the customer approved are on the Billing tab.</p>}
     </section>
   );
 }
