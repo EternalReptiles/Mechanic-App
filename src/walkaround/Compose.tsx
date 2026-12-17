@@ -9,7 +9,7 @@ import CatalogPicker from '../components/CatalogPicker';
 import { Field, PageHeader } from '../components/ui';
 import { db } from '../db';
 import { useSettings } from '../hooks';
-import { firstName, money, smsUrl, uid, vehicleLabel } from '../utils';
+import { firstName, fromShown, money, smsUrl, toShown, uid, vehicleLabel } from '../utils';
 import { readingsText } from '../inspection';
 import {
   fillTerms,
@@ -31,6 +31,7 @@ export default function Compose() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const settings = useSettings();
+  const inc = !!settings.pricesIncGst && settings.gstRegistered;
   const { businessId, userId, email, memberName } = useCloud();
   const data = useLiveQuery(async () => {
     const job = await db.jobs.get(id);
@@ -210,8 +211,8 @@ export default function Compose() {
                 <input className="grow" value={l.description} onChange={(e) => setItem(i.id, { lines: i.lines.map((x, k) => (k === n ? { ...x, description: e.target.value } : x)) })} />
                 <NumberInput className="qty" value={l.qty} aria-label="Qty"
                   onChange={(v) => setItem(i.id, { lines: i.lines.map((x, k) => (k === n ? { ...x, qty: v } : x)) })} />
-                <NumberInput className="price" value={l.unitPrice} aria-label="Unit price ex GST"
-                  onChange={(v) => setItem(i.id, { lines: i.lines.map((x, k) => (k === n ? { ...x, unitPrice: v } : x)) })} />
+                <NumberInput className="price" value={toShown(l.unitPrice, inc)} aria-label={inc ? 'Unit price inc GST' : 'Unit price ex GST'}
+                  onChange={(v) => setItem(i.id, { lines: i.lines.map((x, k) => (k === n ? { ...x, unitPrice: fromShown(v, inc) } : x)) })} />
                 <button className="icon-btn danger" aria-label="Remove price line" onClick={() => setItem(i.id, { lines: i.lines.filter((_, k) => k !== n) })}>✕</button>
               </div>
             ))}
