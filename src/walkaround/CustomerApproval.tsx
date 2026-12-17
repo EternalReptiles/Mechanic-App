@@ -1,7 +1,7 @@
 import Ico from '../components/Ico';
 import { Car, PenLine, Phone } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { brandVars } from '../brand';
 import { supabase } from '../cloud/supabase';
 import SignaturePad from '../components/SignaturePad';
@@ -24,6 +24,10 @@ interface Loaded {
 /** Public page the customer opens from the link: watch, choose Yes/No per item, sign. */
 export default function CustomerApproval() {
   const { token = '' } = useParams();
+  // Opened on the mechanic's phone for the customer to sign in person: a way back to the job.
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const back = /^\/jobs\/[\w-]+$/.test(params.get('back') ?? '') ? params.get('back')! : '';
   const [w, setW] = useState<Loaded | null | undefined>(undefined);
   const [loadErr, setLoadErr] = useState('');
   const [decisions, setDecisions] = useState<Record<string, 'approved' | 'declined'>>({});
@@ -127,6 +131,7 @@ export default function CustomerApproval() {
 
   return (
     <div className="cust" style={brandVars(c.business.brandColor)}>
+      {back && <div className="no-print" style={{ marginBottom: 10 }}><button className="btn small" onClick={() => navigate(back)}>← Back to the job</button></div>}
       <header className="cust-head">
         {c.business.logo && <img src={c.business.logo} alt="" />}
         <div>
@@ -153,6 +158,7 @@ export default function CustomerApproval() {
             {when && ` You'd like it done on ${fmtDay(when.date)}${when.time !== 'any' ? ` (${PREF_TIME[when.time]})` : ''} – ${c.business.name} will confirm the booking with you.`}
           </p>
           <button className="btn" onClick={() => window.print()}>Save a copy (PDF)</button>
+          {back && <button className="btn primary" style={{ marginLeft: 8 }} onClick={() => navigate(back)}>Done – back to the job</button>}
         </div>
       )}
       {!done && w.expired && (

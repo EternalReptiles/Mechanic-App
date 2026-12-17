@@ -1,5 +1,6 @@
 import Ico from '../components/Ico';
-import { ClipboardList } from 'lucide-react';
+import { ClipboardList, PenLine } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import type { Customer } from '../types';
 import SendMessage from '../components/SendMessage';
 import { shareLink } from './model';
@@ -31,6 +32,7 @@ export default function ShareSent({
   doneLabel?: string;
 }) {
   const link = fullLink || shareLink(token);
+  const navigate = useNavigate();
   const text = `${message.trim()}\n\n${link}`;
   const delivered = () => {
     if (fullLink) return onDelivered?.();
@@ -46,6 +48,11 @@ export default function ShareSent({
       </div>
       <SendMessage customer={customer} jobId={jobId} text={text} subject={subject} onSent={delivered} />
       <button className="btn ghost small" style={{ marginTop: 8 }} onClick={() => navigator.clipboard?.writeText(link).then(() => { delivered(); alert('Link copied'); })}><Ico n={ClipboardList} />Copy link</button>
+      {!fullLink && jobId && (
+        <button className="btn block" style={{ marginTop: 8 }} onClick={() => { delivered(); navigate(`/v/${token}?back=${encodeURIComponent(`/jobs/${jobId}`)}`); }}>
+          <Ico n={PenLine} />Customer's here – sign on this phone
+        </button>
+      )}
       <p className="muted small">You'll see when they open it and when they sign.</p>
       <button className="btn ghost block" onClick={onDone}>{doneLabel}</button>
     </div>

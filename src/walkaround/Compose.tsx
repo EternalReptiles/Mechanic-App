@@ -1,5 +1,5 @@
 import Ico from '../components/Ico';
-import { ClipboardList, FolderOpen, Send, Video } from 'lucide-react';
+import { ClipboardList, FolderOpen, PenLine, Send, Video } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -150,6 +150,9 @@ export default function Compose() {
           <SendMessage customer={customer} jobId={job.id} text={text} onSent={delivered}
             subject={`Your ${vehicleLabel(vehicle) || 'vehicle'} – video & quote from ${settings.businessName}`} />
           <button className="btn ghost small" style={{ marginTop: 8 }} onClick={() => navigator.clipboard?.writeText(link).then(() => { delivered(); alert('Link copied'); })}><Ico n={ClipboardList} />Copy link</button>
+          <button className="btn block" style={{ marginTop: 8 }} onClick={() => { delivered(); navigate(`/v/${sent.token}?back=${encodeURIComponent(`/jobs/${job.id}`)}`); }}>
+            <Ico n={PenLine} />Customer's here – sign on this phone
+          </button>
           <p className="muted small">You'll see when they open it and when they sign, on the job's Inspection tab.</p>
         </div>
         <Link className="btn block" to={`/jobs/${job.id}?tab=inspection`}>Back to job</Link>
