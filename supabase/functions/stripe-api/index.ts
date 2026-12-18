@@ -50,6 +50,9 @@ Deno.serve(async (req) => {
         return json(await unlink(ctx));
       case 'payment_fees':
         return json(await paymentFees(ctx, String(body.jobId ?? '')));
+      case 'payouts':
+        if (!ctx.isAdmin) return json({ error: 'Only the owner or an admin can see payouts.' }, 403);
+        return json(await payouts(ctx, String(body.before ?? '')));
       case 'subscribe':
         if (!ctx.isAdmin) return json({ error: 'Only the owner or an admin can change the plan.' }, 403);
         return json(await subscribe(ctx, String(body.plan ?? ''), String(body.interval ?? 'month'), String(body.promo ?? '')));
@@ -440,6 +443,65 @@ async function paymentFees(ctx: Ctx, jobId: string) {
   const payments = await jobPaymentFees(ctx.businessId, jobId);
   try { await saveJobCardFees(ctx.businessId, jobId, payments); } catch (e) { console.error('save card fees', e); }
   return { payments };
+}
+
+// ---------- Payouts: what each Stripe deposit into the bank is made of (for MYOB / Xero) ----------
+
+type PayoutItem = { type: string; amount: number; fee: number; net: number; jobId: string | null; jobNumber: string | null; customer: string | null; paidAt: string };
+type Payout = { id: string; account: string; arrival: string; amount: number; status: string; items: PayoutItem[] };
+
+/** The latest payouts (10 at a time, older with `before`), each with the jobs, fees and net amounts in it. */
+async function payouts(ctx: Ctx, before: string) {
+  const row = await getRow(ctx.businessId);
+  if (!row) return { payouts: [], more: false };
+  const acct = row.pay_id;
+  const list = await stripe.payouts.list({ limit: 10, ...(before ? { starting_after: before } : {}) }, { stripeAccount: acct });
+  const { data: taps } = await admin.from('stripe_terminal_payments').select('id, job_id').eq('business_id', ctx.businessId);
+  const tapJob = new Map((taps ?? []).map((t) => [t.id as string, t.job_id as string]));
+  const { data: invs } = await admin.from('stripe_invoices').select('id, job_id').eq('business_id', ctx.businessId);
+  const invJob = new Map((invs ?? []).map((i) => [i.id as string, i.job_id as string]));
+
+  const out: Payout[] = [];
+  const jobIds = new Set<string>();
+  for (const po of list.data) {
+    const items: PayoutItem[] = [];
+    // deno-lint-ignore no-explicit-any
+    for await (const bt of stripe.balanceTransactions.list({ payout: po.id, limit: 100, expand: ['data.source'] } as any, { stripeAccount: acct }) as any) {
+      if (bt.type === 'payout') continue;
+      let jobId: string | null = null;
+      const src = bt.source as any;
+      const pi = typeof src?.payment_intent === 'string' ? src.payment_intent : src?.payment_intent?.id;
+      if (pi) {
+        jobId = tapJob.get(pi) ?? null;
+        if (!jobId) {
+          try {
+            // deno-lint-ignore no-explicit-any
+            const ip = await (stripe as any).invoicePayments.list({ payment: { type: 'payment_intent', payment_intent: pi }, limit: 1 }, { stripeAccount: acct });
+            const inv = ip?.data?.[0]?.invoice;
+            const invId = typeof inv === 'string' ? inv : inv?.id;
+            if (invId) jobId = invJob.get(invId) ?? null;
+          } catch (e) { console.error('invoice payment lookup', e); }
+        }
+      }
+      if (jobId) jobIds.add(jobId);
+      items.push({ type: bt.type, amount: bt.amount, fee: bt.fee, net: bt.net, jobId, jobNumber: null, customer: null, paidAt: new Date(bt.created * 1000).toISOString() });
+    }
+    out.push({ id: po.id, account: acct, arrival: new Date(po.arrival_date * 1000).toISOString(), amount: po.amount, status: po.status, items });
+  }
+
+  // Job numbers and customer names.
+  if (jobIds.size) {
+    const { data: jobs } = await admin.from('jobs').select('id, data').eq('business_id', ctx.businessId).in('id', [...jobIds]);
+    const custIds = [...new Set((jobs ?? []).map((j) => (j.data as any)?.customerId).filter(Boolean))];
+    const { data: custs } = custIds.length ? await admin.from('customers').select('id, data').eq('business_id', ctx.businessId).in('id', custIds) : { data: [] };
+    const custName = new Map((custs ?? []).map((c) => [c.id as string, String((c.data as any)?.name ?? '')]));
+    const jobInfo = new Map((jobs ?? []).map((j) => [j.id as string, { n: String((j.data as any)?.number ?? ''), c: custName.get((j.data as any)?.customerId) ?? '' }]));
+    for (const po of out) for (const it of po.items) {
+      const j = it.jobId ? jobInfo.get(it.jobId) : undefined;
+      if (j) { it.jobNumber = j.n; it.customer = j.c; }
+    }
+  }
+  return { payouts: out, more: list.has_more };
 }
 
 // ---------- Connect an existing Stripe account (Stripe Connect OAuth) ----------

@@ -2,6 +2,7 @@ import { Download } from 'lucide-react';
 import Ico from '../components/Ico';
 import { jobProfit } from '../profit';
 import TakeHome from '../components/TakeHome';
+import Payouts from '../payments/Payouts';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -166,6 +167,7 @@ export default function Reports() {
       </div>
 
       <TakeHome jobs={jobs} stock={r.stockMap} settings={settings} />
+      <Payouts businessName={settings.businessName} />
 
       <section className="card">
         <h2>{basis === 'paid' ? 'Takings' : 'Invoiced'} – last 12 months</h2>
