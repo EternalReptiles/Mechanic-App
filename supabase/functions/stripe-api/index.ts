@@ -1,6 +1,6 @@
 // Spannr ⇄ Stripe Connect: set up card payments for a business and create repair invoices.
 // Called from the app with the signed-in user's token: { action, businessId, ... }.
-import { admin, APP_FEE_RATE, referralCoupon, cardPaymentsStatus, cors, json, settleTerminalPayment, stripe, syncBranding } from '../_shared/stripe.ts';
+import { admin, APP_FEE_RATE, referralCoupon, cardPaymentsStatus, cors, json, jobPaymentFees, saveJobCardFees, settleTerminalPayment, stripe, syncBranding } from '../_shared/stripe.ts';
 
 type Ctx = { businessId: string; userEmail: string; isAdmin: boolean; origin: string };
 
@@ -435,47 +435,11 @@ async function terminalComplete(ctx: Ctx, paymentIntentId: string) {
 
 // ---------- Fee breakdown for a job's card payments ----------
 
-type Fees = { stripe_fee: number; application_fee: number; net: number };
-
-async function feesForPaymentIntent(accountId: string, piId: string): Promise<Fees | null> {
-  const pi = (await stripe.paymentIntents.retrieve(piId, { expand: ['latest_charge.balance_transaction'] }, { stripeAccount: accountId })) as any;
-  const bt = pi?.latest_charge?.balance_transaction;
-  if (!bt || typeof bt !== 'object') return null;
-  const sum = (t: string) => (bt.fee_details ?? []).filter((f: any) => f.type === t).reduce((a: number, f: any) => a + f.amount, 0);
-  return { stripe_fee: sum('stripe_fee') + sum('tax'), application_fee: sum('application_fee'), net: bt.net };
-}
-
-/** Card payments on a job, with Stripe's fee, Spannr's fee and what the business receives (fetched once, then stored). */
+/** Card payments on a job with their fees; also saves the fees onto the job so profit takes them out. */
 async function paymentFees(ctx: Ctx, jobId: string) {
-  const out: { kind: string; amount: number; stripe_fee: number | null; application_fee: number | null; net: number | null; paid_at: string | null }[] = [];
-  const { data: taps } = await admin.from('stripe_terminal_payments').select('*')
-    .eq('business_id', ctx.businessId).eq('job_id', jobId).eq('status', 'succeeded');
-  for (const t of taps ?? []) {
-    let f: Fees | null = t.stripe_fee == null ? null : { stripe_fee: t.stripe_fee, application_fee: t.application_fee, net: t.net };
-    if (!f) {
-      try {
-        f = await feesForPaymentIntent(t.account_id, t.id);
-        if (f) await admin.from('stripe_terminal_payments').update({ stripe_fee: f.stripe_fee, application_fee: f.application_fee, net: f.net }).eq('id', t.id);
-      } catch (e) { console.error('fees (tap)', e); }
-    }
-    out.push({ kind: 'Tap to Pay', amount: t.amount, stripe_fee: f?.stripe_fee ?? null, application_fee: f?.application_fee ?? t.application_fee, net: f?.net ?? null, paid_at: t.paid_at });
-  }
-  const { data: invs } = await admin.from('stripe_invoices').select('*')
-    .eq('business_id', ctx.businessId).eq('job_id', jobId).eq('status', 'paid');
-  for (const i of invs ?? []) {
-    let f: Fees | null = i.stripe_fee == null ? null : { stripe_fee: i.stripe_fee, application_fee: i.application_fee, net: i.net };
-    if (!f) {
-      try {
-        const inv = (await stripe.invoices.retrieve(i.id, { expand: ['payments'] } as any, { stripeAccount: i.account_id })) as any;
-        const p = inv?.payments?.data?.[0]?.payment?.payment_intent ?? inv?.payment_intent;
-        const piId = typeof p === 'string' ? p : p?.id;
-        if (piId) f = await feesForPaymentIntent(i.account_id, piId);
-        if (f) await admin.from('stripe_invoices').update({ stripe_fee: f.stripe_fee, application_fee: f.application_fee, net: f.net }).eq('id', i.id);
-      } catch (e) { console.error('fees (invoice)', e); }
-    }
-    out.push({ kind: `Invoice ${i.number ?? ''}`.trim(), amount: i.total, stripe_fee: f?.stripe_fee ?? null, application_fee: f?.application_fee ?? i.application_fee, net: f?.net ?? null, paid_at: i.paid_at });
-  }
-  return { payments: out };
+  const payments = await jobPaymentFees(ctx.businessId, jobId);
+  try { await saveJobCardFees(ctx.businessId, jobId, payments); } catch (e) { console.error('save card fees', e); }
+  return { payments };
 }
 
 // ---------- Connect an existing Stripe account (Stripe Connect OAuth) ----------

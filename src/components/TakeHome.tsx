@@ -15,7 +15,7 @@ const dayLabel = (key: string) => {
   return new Date(y, m - 1, d).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
 };
 
-interface Day { key: string; jobs: number; takings: number; gst: number; parts: number; tax: number; take: number; missing: number }
+interface Day { key: string; jobs: number; takings: number; gst: number; parts: number; fees: number; tax: number; take: number; missing: number }
 
 /**
  * Reports (owner/admin): money paid in each day, less GST, parts and an income-tax set-aside –
@@ -33,16 +33,17 @@ export default function TakeHome({ jobs, stock, settings }: { jobs: Job[]; stock
     const t = totals(j.lineItems, settings.gstRegistered);
     const p = jobProfit(j, stock);
     const k = dayKey(j.paidAt);
-    const d = byDay.get(k) ?? { key: k, jobs: 0, takings: 0, gst: 0, parts: 0, tax: 0, take: 0, missing: 0 };
+    const d = byDay.get(k) ?? { key: k, jobs: 0, takings: 0, gst: 0, parts: 0, fees: 0, tax: 0, take: 0, missing: 0 };
     d.jobs += 1;
     d.takings += t.total;
     d.gst += t.gst;
     d.parts += p.partsCost;
+    d.fees += p.cardFees;
     d.missing += p.recorded ? 0 : p.missing;
     byDay.set(k, d);
   }
   const days = [...byDay.values()].sort((a, b) => b.key.localeCompare(a.key)).map((d) => {
-    const profit = d.takings - d.gst - d.parts;
+    const profit = d.takings - d.gst - d.parts - d.fees;
     const tax = Math.max(0, profit) * (rate / 100);
     return { ...d, tax, take: profit - tax };
   });
@@ -54,7 +55,7 @@ export default function TakeHome({ jobs, stock, settings }: { jobs: Job[]; stock
     <section className="card">
       <h2>What you can transfer out</h2>
       <p className="small muted" style={{ marginTop: 0 }}>
-        Money paid in each day, less the GST you'll owe, what the parts cost you, and {rate}% of the profit put aside for income tax.
+        Money paid in each day, less the GST you'll owe, what the parts cost you, card fees, and {rate}% of the profit put aside for income tax.
       </p>
       <label className="row small" style={{ gap: 8, marginBottom: 10 }}>
         Put aside for income tax
@@ -77,7 +78,7 @@ export default function TakeHome({ jobs, stock, settings }: { jobs: Job[]; stock
                   <strong>{money(d.take)}</strong>
                 </div>
                 <div className="small muted">
-                  Paid in {money(d.takings)} − GST {money(d.gst)} − parts {money(d.parts)} − tax {money(d.tax)}
+                  Paid in {money(d.takings)} − GST {money(d.gst)} − parts {money(d.parts)}{d.fees > 0 ? ` − card fees ${money(d.fees)}` : ''} − tax {money(d.tax)}
                   {d.missing ? <span className="warn-text"> · some part costs missing</span> : null}
                 </div>
               </div>

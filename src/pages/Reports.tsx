@@ -61,6 +61,7 @@ export default function Reports() {
     const stockMap = new Map(stockList.map((x) => [x.id, x]));
     const pr = paid.filter((j) => !j.imported).map((j) => jobProfit(j, stockMap));
     const partsCost = pr.reduce((s, p) => s + p.partsCost, 0);
+    const cardFees = pr.reduce((s, p) => s + p.cardFees, 0);
     const profitSales = pr.reduce((s, p) => s + p.sales, 0);
     const missingCosts = pr.reduce((s, p) => s + p.missing, 0);
     const invoiced = live.filter((j) => inRange(j.invoicedAt || j.paidAt, rg));
@@ -92,7 +93,7 @@ export default function Reports() {
       });
     }
     return {
-      paid, paidTotal, gst, labour, parts, other, partsCost, profitSales, missingCosts, stockMap, invoiced, owing, owingTotal, overdue, quotes, booked, online, months,
+      paid, paidTotal, gst, labour, parts, other, partsCost, cardFees, profitSales, missingCosts, stockMap, invoiced, owing, owingTotal, overdue, quotes, booked, online, months,
       avg: paid.length ? paidTotal / paid.length : 0,
       byMethod: [...byMethod].sort((a, b) => b[1] - a[1]),
       byCustomer: [...byCustomer].sort((a, b) => b[1] - a[1]).slice(0, 5),
@@ -112,7 +113,7 @@ export default function Reports() {
       const t = typeof v === 'number' ? v.toFixed(2) : v;
       return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
     };
-    const head = ['Invoice date', 'Paid date', 'Job #', 'Customer', 'Rego', 'Work', 'Ex GST', 'GST', 'Total', 'Status', 'Paid by', 'Source', 'Parts cost', 'Profit', 'Income tax to put aside'];
+    const head = ['Invoice date', 'Paid date', 'Job #', 'Customer', 'Rego', 'Work', 'Ex GST', 'GST', 'Total', 'Status', 'Paid by', 'Source', 'Parts cost', 'Card fees', 'Profit', 'Income tax to put aside'];
     const rows = [...r.paid]
       .sort((a, b) => (a.invoicedAt || a.paidAt).localeCompare(b.invoicedAt || b.paidAt))
       .map((j) => {
@@ -122,7 +123,7 @@ export default function Reports() {
           vehicles.find((v) => v.id === j.vehicleId)?.rego ?? '', j.title, t.subtotal, t.gst, t.total,
           j.status === 'paid' ? 'Paid' : 'Owing', j.status === 'paid' ? PAYMENT_LABEL[j.paymentMethod || 'other'] ?? 'Other' : '',
           j.imported ?? 'Spannr',
-          ...(j.imported ? ['', '', ''] : (() => { const p = jobProfit(j, r.stockMap); return [p.partsCost, p.profit, Math.max(0, p.profit) * (settings.taxSetAside ?? 25) / 100]; })()),
+          ...(j.imported ? ['', '', '', ''] : (() => { const p = jobProfit(j, r.stockMap); return [p.partsCost, p.cardFees, p.profit, Math.max(0, p.profit) * (settings.taxSetAside ?? 25) / 100]; })()),
         ];
       });
     const sum = (i: number) => rows.reduce((t, row) => t + (Number(row[i]) || 0), 0);
@@ -195,7 +196,8 @@ export default function Reports() {
               <table className="report-table"><tbody>
                 <tr><td>Sales (ex GST)</td><td>{money(r.profitSales)}</td></tr>
                 <tr><td>Parts cost (ex GST)</td><td>– {money(r.partsCost)}</td></tr>
-                <tr className="total"><td>Gross profit</td><td>{money(r.profitSales - r.partsCost)}</td></tr>
+                {r.cardFees > 0 && <tr><td>Card fees (Stripe + Spannr)</td><td>– {money(r.cardFees)}</td></tr>}
+                <tr className="total"><td>Gross profit</td><td>{money(r.profitSales - r.partsCost - r.cardFees)}</td></tr>
               </tbody></table>
               <p className="small muted" style={{ margin: '4px 0 0' }}>
                 Sales less what the parts cost you (labour is your time, so it's all profit here). Imported jobs aren't included.

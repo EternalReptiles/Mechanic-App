@@ -43,6 +43,7 @@ export default function JobProfit({ job, update }: { job: Job; update: (p: Parti
           <tr><td>Customer pays</td><td>{money(p.sales + gstDue)}</td></tr>
           {settings.gstRegistered && <tr><td>GST to pay the ATO</td><td>– {money(gstDue)}</td></tr>}
           <tr><td>Parts cost (ex GST)</td><td>– {money(p.partsCost)}</td></tr>
+          {p.cardFees > 0 && <tr><td>Card fees (Stripe + Spannr)</td><td>– {money(p.cardFees)}</td></tr>}
           <tr><td>Profit before tax</td><td>{money(p.profit)}</td></tr>
           <tr><td>Income tax to put aside ({rate}%)</td><td>– {money(incomeTax)}</td></tr>
           <tr className="total"><td>Yours to keep</td><td>{money(p.profit - incomeTax)}</td></tr>

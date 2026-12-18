@@ -1,7 +1,7 @@
 // Stripe Connect webhook: keeps Spannr in step with invoices and accounts.
 // Security: we never trust the request body. Each event is fetched back from Stripe by id
 // (on the connected account it came from), so a forged request can't mark anything paid.
-import { admin, applySubscription, rewardReferral, cardPaymentsStatus, markJobPaid, queueReceipt, settleTerminalPayment, stripe } from '../_shared/stripe.ts';
+import { admin, applySubscription, rewardReferral, cardPaymentsStatus, markJobPaid, queueReceipt, saveJobCardFees, settleTerminalPayment, stripe } from '../_shared/stripe.ts';
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('ok');
@@ -62,6 +62,8 @@ Deno.serve(async (req) => {
           const when = paidAt ?? new Date().toISOString();
           await markJobPaid(row.business_id, row.job_id, when);
           await queueReceipt(row.business_id, row.job_id, { number: (inv as any).number, total: inv.total, hosted_invoice_url: inv.hosted_invoice_url }, when);
+          // Stripe's fee is usually known by now; if not, it's saved when the job is next opened.
+          try { await saveJobCardFees(row.business_id, row.job_id); } catch (e) { console.error('card fees', e); }
         }
       }
     } else if (event.type.startsWith('payment_intent.') && event.account) {

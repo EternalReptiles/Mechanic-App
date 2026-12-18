@@ -178,6 +178,8 @@ export interface Job {
   doneLines?: string[];
   /** Supplier invoices scanned just to record what the parts cost (ex GST) – not added to the bill */
   partsCosts?: PartsCost[];
+  /** Card payment fees (Stripe + Spannr), dollars ex GST – filled in from Stripe, taken out of profit. */
+  cardFees?: number;
   scannedInvoices?: import('./ai/ScanInvoice').ScannedInvoice[];
   collectedAt?: string;
   /** Time clocked on this job (technician timesheets) */

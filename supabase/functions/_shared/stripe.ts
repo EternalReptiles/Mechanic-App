@@ -199,9 +199,73 @@ export async function settleTerminalPayment(accountId: string, paymentIntentId: 
     if (rec) {
       await markJobPaid(rec.business_id, rec.job_id, paidAt!);
       await queueReceipt(rec.business_id, rec.job_id, { number: `Job #${pi.metadata?.spannr_job_number ?? ''}`.trim(), total: pi.amount, hosted_invoice_url: charge?.receipt_url ?? null, label: 'Your receipt' }, paidAt!);
+      try { await saveJobCardFees(rec.business_id, rec.job_id); } catch (e) { console.error('card fees', e); }
     }
   } else {
     await admin.from('stripe_terminal_payments').update(fields).eq('id', pi.id).neq('status', 'succeeded');
   }
   return { status: pi.status, amount: pi.amount, receiptUrl: charge?.receipt_url ?? null, paidAt };
+}
+
+// ---------- Card fees on a job ----------
+
+
+type Fees = { stripe_fee: number; application_fee: number; net: number };
+
+async function feesForPaymentIntent(accountId: string, piId: string): Promise<Fees | null> {
+  const pi = (await stripe.paymentIntents.retrieve(piId, { expand: ['latest_charge.balance_transaction'] }, { stripeAccount: accountId })) as any;
+  const bt = pi?.latest_charge?.balance_transaction;
+  if (!bt || typeof bt !== 'object') return null;
+  const sum = (t: string) => (bt.fee_details ?? []).filter((f: any) => f.type === t).reduce((a: number, f: any) => a + f.amount, 0);
+  return { stripe_fee: sum('stripe_fee') + sum('tax'), application_fee: sum('application_fee'), net: bt.net };
+}
+
+/** Card payments on a job, with Stripe's fee, Spannr's fee and what the business receives (fetched once, then stored). */
+export async function jobPaymentFees(businessId: string, jobId: string) {
+  const out: { kind: string; amount: number; stripe_fee: number | null; application_fee: number | null; net: number | null; paid_at: string | null }[] = [];
+  const { data: taps } = await admin.from('stripe_terminal_payments').select('*')
+    .eq('business_id', businessId).eq('job_id', jobId).eq('status', 'succeeded');
+  for (const t of taps ?? []) {
+    let f: Fees | null = t.stripe_fee == null ? null : { stripe_fee: t.stripe_fee, application_fee: t.application_fee, net: t.net };
+    if (!f) {
+      try {
+        f = await feesForPaymentIntent(t.account_id, t.id);
+        if (f) await admin.from('stripe_terminal_payments').update({ stripe_fee: f.stripe_fee, application_fee: f.application_fee, net: f.net }).eq('id', t.id);
+      } catch (e) { console.error('fees (tap)', e); }
+    }
+    out.push({ kind: 'Tap to Pay', amount: t.amount, stripe_fee: f?.stripe_fee ?? null, application_fee: f?.application_fee ?? t.application_fee, net: f?.net ?? null, paid_at: t.paid_at });
+  }
+  const { data: invs } = await admin.from('stripe_invoices').select('*')
+    .eq('business_id', businessId).eq('job_id', jobId).eq('status', 'paid');
+  for (const i of invs ?? []) {
+    let f: Fees | null = i.stripe_fee == null ? null : { stripe_fee: i.stripe_fee, application_fee: i.application_fee, net: i.net };
+    if (!f) {
+      try {
+        const inv = (await stripe.invoices.retrieve(i.id, { expand: ['payments'] } as any, { stripeAccount: i.account_id })) as any;
+        const p = inv?.payments?.data?.[0]?.payment?.payment_intent ?? inv?.payment_intent;
+        const piId = typeof p === 'string' ? p : p?.id;
+        if (piId) f = await feesForPaymentIntent(i.account_id, piId);
+        if (f) await admin.from('stripe_invoices').update({ stripe_fee: f.stripe_fee, application_fee: f.application_fee, net: f.net }).eq('id', i.id);
+      } catch (e) { console.error('fees (invoice)', e); }
+    }
+    out.push({ kind: `Invoice ${i.number ?? ''}`.trim(), amount: i.total, stripe_fee: f?.stripe_fee ?? null, application_fee: f?.application_fee ?? i.application_fee, net: f?.net ?? null, paid_at: i.paid_at });
+  }
+  return out;
+}
+
+/**
+ * Puts the card fees on the job (dollars, ex GST: Stripe's fee less its 10% GST, plus Spannr's fee), so
+ * profit and "what you can transfer out" take them out. Only once every payment's fee is known.
+ */
+export async function saveJobCardFees(businessId: string, jobId: string, payments?: Awaited<ReturnType<typeof jobPaymentFees>>) {
+  const list = payments ?? await jobPaymentFees(businessId, jobId);
+  if (!list.length || list.some((p) => p.net == null || p.stripe_fee == null)) return;
+  const cents = list.reduce((s, p) => s + (p.amount - (p.net ?? p.amount)) - Math.round((p.stripe_fee ?? 0) / 11), 0);
+  const fees = Math.round(cents) / 100;
+  const { data: job } = await admin.from('jobs').select('data, updated_at').eq('business_id', businessId).eq('id', jobId).maybeSingle();
+  if (!job) return;
+  const d = job.data as Record<string, unknown>;
+  if (d.cardFees === fees) return;
+  await admin.from('jobs').update({ data: { ...d, cardFees: fees }, updated_at: Math.max(Number(job.updated_at) + 1, Date.now()) })
+    .eq('business_id', businessId).eq('id', jobId);
 }
