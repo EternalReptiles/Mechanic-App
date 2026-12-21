@@ -52,8 +52,7 @@
       <div class="wrap contact-grid">
         <div class="card">
           <h2 style="font-size:1.5rem">Send us a message</h2>
-          <form class="form" name="contact" method="POST" action="/thank-you" data-netlify="true" netlify-honeypot="company">
-            <input type="hidden" name="form-name" value="contact">
+          <form class="form" name="contact" method="POST" action="/api/contact">
             <p class="hidden"><label>Leave this empty: <input name="company"></label></p>
             <div class="form-row">
               <div class="field">
@@ -81,7 +80,7 @@
             </div>
             <fieldset class="field">
               <legend>What do you need? <span style="font-weight:400;color:var(--muted)">(select all that apply)</span></legend>
-              <div class="chips"><label><input type="checkbox" name="services[]" value="Logbook Service"><span>Logbook Service</span></label><label><input type="checkbox" name="services[]" value="Brakes"><span>Brakes</span></label><label><input type="checkbox" name="services[]" value="Suspension"><span>Suspension</span></label><label><input type="checkbox" name="services[]" value="Batteries"><span>Batteries</span></label><label><input type="checkbox" name="services[]" value="Tyres"><span>Tyres</span></label><label><input type="checkbox" name="services[]" value="Diagnostics"><span>Diagnostics</span></label><label><input type="checkbox" name="services[]" value="Something else"><span>Something else</span></label></div>
+              <div class="chips"><label><input type="checkbox" name="services" value="Logbook Service"><span>Logbook Service</span></label><label><input type="checkbox" name="services" value="Brakes"><span>Brakes</span></label><label><input type="checkbox" name="services" value="Suspension"><span>Suspension</span></label><label><input type="checkbox" name="services" value="Batteries"><span>Batteries</span></label><label><input type="checkbox" name="services" value="Tyres"><span>Tyres</span></label><label><input type="checkbox" name="services" value="Diagnostics"><span>Diagnostics</span></label><label><input type="checkbox" name="services" value="Something else"><span>Something else</span></label></div>
             </fieldset>
             <div class="field">
               <label for="f-when">When would you like it done?</label>
