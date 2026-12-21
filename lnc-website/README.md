@@ -18,3 +18,13 @@ The files in `site/` are stored in Workers KV (`lnc-website-site`) and served by
 Publish changes from this folder with
 `CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... node deploy.mjs`,
 which uploads `site/` and deploys the worker.
+
+## To do
+
+- [ ] Add opening hours to the site (footer, contact page and the Google listing data)
+- [ ] Add the ABN to the footer
+- [ ] Add a "Read our Google reviews" link next to the reviews
+- [ ] Point the Book buttons at the Spannr booking page once online booking is switched on
+      (change `/book` in `site/_redirects`)
+- [ ] Update Google Business Profile, Facebook and Instagram to link to the new site
+- [ ] Add the site to Google Search Console and submit `sitemap.xml`
