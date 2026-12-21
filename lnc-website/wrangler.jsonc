@@ -2,14 +2,9 @@
   "name": "lnc-website",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": "./site",
-    "binding": "ASSETS",
-    "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*"]
-  },
   "observability": { "enabled": true },
-  "workers_dev": true
+  "workers_dev": true,
+  // The site's files live in this key-value store; deploy.mjs uploads them.
+  "kv_namespaces": [{ "binding": "SITE", "id": "8d8e8277159945509504eb13cb828ab2" }]
   // Secrets (set with `wrangler secret put`): RESEND_API_KEY, EMAIL_FROM
 }

@@ -1,6 +1,7 @@
 // LNC Automotive Services website.
-// Static pages come from ./site. This worker only handles the contact form (POST /api/contact):
-// it emails each message to the business through Resend, then sends the visitor to /thank-you/.
+// The files in ./site are uploaded to the SITE key-value store by deploy.mjs and served from here,
+// along with the redirects in site/_redirects. POST /api/contact emails each contact-form message
+// to the business through Resend, then sends the visitor to /thank-you/.
 
 const TO = 'info@lncautomotiveservices.com.au';
 const FIELDS = [
@@ -66,6 +67,60 @@ async function contact(request, env) {
   return thanks;
 }
 
+
+const TYPES = {
+  html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8',
+  webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', ico: 'image/x-icon', svg: 'image/svg+xml',
+  xml: 'application/xml; charset=utf-8', txt: 'text/plain; charset=utf-8',
+};
+
+async function getFile(env, path) {
+  const ttl = path.startsWith('/images/') ? 86400 : 300;
+  return env.SITE.get(path, { type: 'arrayBuffer', cacheTtl: ttl });
+}
+
+function fileResponse(path, body, status = 200) {
+  const ext = path.split('.').pop().toLowerCase();
+  const headers = {
+    'content-type': TYPES[ext] || 'application/octet-stream',
+    'cache-control': path.startsWith('/images/') ? 'public, max-age=31536000, immutable' : 'public, max-age=300',
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'strict-origin-when-cross-origin',
+  };
+  return new Response(body, { status, headers });
+}
+
+async function redirectFor(env, pathname) {
+  const rules = await env.SITE.get('/_redirects', { cacheTtl: 300 });
+  for (const line of (rules || '').split('\n')) {
+    const [from, to, code] = line.trim().split(/\s+/);
+    if (!from || from.startsWith('#') || !to) continue;
+    if (from === pathname) return { to, code: Number(code) || 301 };
+  }
+  return null;
+}
+
+async function serve(request, env) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
+  const url = new URL(request.url);
+  if (url.hostname === 'lncautomotiveservices.com.au') {
+    url.hostname = 'www.lncautomotiveservices.com.au';
+    return Response.redirect(url.toString(), 301);
+  }
+  const path = decodeURIComponent(url.pathname);
+
+  const rule = await redirectFor(env, path);
+  if (rule) return Response.redirect(new URL(rule.to, url).toString(), rule.code);
+
+  let key = path.endsWith('/') ? path + 'index.html' : path;
+  let body = key.startsWith('/_') ? null : await getFile(env, key);
+  if (!body && !path.endsWith('/') && !/\.[a-z0-9]+$/i.test(path) && await getFile(env, path + '/index.html')) {
+    return Response.redirect(new URL(path + '/' + url.search, url).toString(), 301);
+  }
+  if (!body) return fileResponse('/404.html', await getFile(env, '/404.html'), 404);
+  return fileResponse(key, request.method === 'HEAD' ? null : body);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -73,6 +128,6 @@ export default {
       if (request.method !== 'POST') return Response.redirect(new URL('/contact-us/', request.url).toString(), 303);
       return contact(request, env);
     }
-    return env.ASSETS.fetch(request);
+    return serve(request, env);
   },
 };

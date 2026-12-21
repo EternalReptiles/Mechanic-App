@@ -1,9 +1,9 @@
 # "Book" buttons all point to /book.
 # When online booking is switched on in Spannr (Settings > Online booking),
 # replace /contact-us below with your Spannr link, e.g. https://app.spannr.au/book/lnc-automotive
-/book        /contact-us       302
+/book        /contact-us/      302
 
 /home        /                 301
 /home/       /                 301
-/contact     /contact-us       301
+/contact     /contact-us/      301
 /cart        /                 301
