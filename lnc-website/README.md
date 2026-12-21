@@ -10,4 +10,5 @@ Plain HTML and CSS: no build step. Hosted on Netlify (free plan).
   (`https://app.spannr.au/book/<link>`) once online booking is switched on in Spannr.
 - `images/`: photos from the old site, resized
 
-To publish changes, deploy this folder to the Netlify site.
+Live on Netlify as `lnc-automotive-services` (https://lnc-automotive-services.netlify.app).
+Form messages are emailed to the business address. To publish changes, deploy this folder to that site.
