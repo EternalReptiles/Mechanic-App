@@ -298,3 +298,9 @@ fieldset.field { border: 0; margin: 0; padding: 0; }
   }
   .call-bar .btn { min-height: 48px; padding: 10px; }
 }
+
+/* Polish: tighter gap above the contact form, bigger footer tap targets */
+.page-head + .section { padding-top: 48px; }
+@media (max-width: 760px) { .page-head { padding: 44px 0 36px; } .page-head + .section { padding-top: 28px; } }
+.site-footer ul a { display: inline-block; padding: 6px 0; }
+.site-footer ul { gap: 2px; }
