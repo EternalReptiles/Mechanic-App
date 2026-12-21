@@ -10,7 +10,10 @@ The files in `site/` are stored in Workers KV (`lnc-website-site`) and served by
     (`https://app.spannr.au/book/<link>`) once online booking is switched on in Spannr.
 - `worker.js`: handles the contact form (`POST /api/contact`) and emails each message to
   info@lncautomotiveservices.com.au through Resend, with Reply-To set to the customer.
-- `wrangler.jsonc`: Cloudflare settings. Secrets: `RESEND_API_KEY`, `EMAIL_FROM`.
+- `wrangler.jsonc`: Cloudflare settings. Secrets: `RESEND_API_KEY` (the business's own Resend
+  account, domain verified) and `EMAIL_FROM` (`LNC Automotive Services <website@lncautomotiveservices.com.au>`).
+- Domain: lncautomotiveservices.com.au and www are Worker custom domains on the Cloudflare zone;
+  the bare domain redirects to www. Microsoft 365 email records are DNS-only (grey cloud).
 
 Publish changes from this folder with
 `CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... node deploy.mjs`,
