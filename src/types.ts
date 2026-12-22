@@ -268,6 +268,29 @@ export interface BookingSettings {
   maxDaysAhead: number;
   /** Jobs that can be booked at the same time */
   capacity: number;
+  /** Leave time to drive between jobs (and busy times) when offering times online */
+  travel?: BookingTravel;
+}
+
+export interface BookingTravel {
+  enabled: boolean;
+  /** Where the day starts from (home or base) */
+  homeAddress: string;
+  /** Opening time is when you leave home, so the drive to the first job comes out of the day */
+  fromHome: boolean;
+  /** Minutes to allow when a drive can't be worked out (no address, or the map service is down) */
+  fallbackMins: number;
+}
+
+/** Time you're not available for jobs (another job, appointments, a shift elsewhere). */
+export interface TimeOff {
+  id: string;
+  /** ISO date-times */
+  start: string;
+  end: string;
+  title: string;
+  /** Where you'll be, so drive times to and from jobs can be worked out */
+  address?: string;
 }
 
 export interface StockItem {
@@ -374,6 +397,8 @@ export interface Settings {
   timezone?: string;
   /** Online booking page (app.spannr.au/book/<slug>) */
   booking?: BookingSettings;
+  /** Busy times that aren't jobs – shown in the schedule and never offered for online booking */
+  timeOff?: TimeOff[];
   /** Automatic booking confirmations and reminders (sent by the server) */
   notify?: NotifySettings;
   /** Getting-started checklist on the dashboard */

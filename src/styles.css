@@ -192,6 +192,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); o
 }
 .slot-time { font-weight: 700; min-width: 64px; }
 .slot-body { display: flex; flex-direction: column; min-width: 0; }
+.busy-slot { border-left-color: var(--muted); background: repeating-linear-gradient(135deg, var(--surface) 0 8px, var(--border) 8px 10px); align-items: flex-start; }
+.busy-slot .slot-body { flex: 1; }
+.busy-slot .icon-btn { flex: none; }
 
 /* ---------- Quote / invoice document ---------- */
 .doc-page { background: #e5e7eb; min-height: 100vh; padding: 12px; padding-top: calc(12px + env(safe-area-inset-top)); color-scheme: light; }

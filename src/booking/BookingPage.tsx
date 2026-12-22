@@ -9,7 +9,12 @@ type Page = {
   businessType: 'mobile' | 'workshop' | 'both'; workshopAddress: string | null; timezone: string; intro: string | null;
   services: Service[]; days: number[]; startTime: string; endTime: string; slotMins: number; leadHours: number;
   maxDaysAhead: number; capacity: number; busy: [string, string][];
+  /** Time off: never bookable, whatever the capacity (missing on older servers) */
+  blocked?: [string, string][];
+  travel?: { enabled: boolean; fromHome: boolean; fallbackMins: number };
 };
+/** Drive minutes from the customer's address: to the home base, and to each busy time's place (null = unknown). */
+type Travel = { home: number | null; busy: [string, string, number | null][] };
 
 // ---- time-zone helpers: build instants from the business's local date + time ----
 function tzOffsetMs(utcMs: number, tz: string) {
@@ -42,6 +47,9 @@ export default function BookingPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [done, setDone] = useState<{ when: string; service: string } | null>(null);
+  // Drive times for the address the customer gave ('workshop' = they'll bring the car in, so none apply).
+  const [where, setWhere] = useState<{ address: string; travel: Travel | null } | 'workshop' | null>(null);
+  const [whereBusy, setWhereBusy] = useState(false);
 
   async function load() {
     const { data } = await supabase.rpc('public_booking_page', { p_slug: slug });
@@ -53,14 +61,36 @@ export default function BookingPage() {
   }, [page]);
 
   const svc = page?.services.find((s) => s.id === svcId);
+  const useTravel = !!page?.travel?.enabled && page.businessType !== 'workshop';
+  const needWhere = useTravel && where === null;
+
+  async function lookUpTravel() {
+    const address = form.address.trim();
+    if (address.length < 4) return;
+    setWhereBusy(true);
+    const { data, error } = await supabase.functions.invoke('booking-travel', { body: { slug, address } });
+    setWhereBusy(false);
+    // If drive times can't be worked out, the business's fallback allowance is used for every drive.
+    setWhere({ address, travel: error || !data || (data as { error?: string }).error ? null : (data as Travel) });
+    setDay(null);
+    setSlot(null);
+  }
   const color = page?.brandColor && /^#[0-9a-f]{6}$/i.test(page.brandColor) ? page.brandColor : '#f59e0b';
 
   // Open slots for each day, honouring hours, lead time, existing jobs and capacity.
   const days = useMemo(() => {
-    if (!page || !svc) return [];
+    if (!page || !svc || needWhere) return [];
     const tz = page.timezone;
     const out: { midnight: number; label: string; slots: number[] }[] = [];
     const busy = page.busy.map(([a, b]) => [Date.parse(a), Date.parse(b)] as const);
+    const blocked = (page.blocked ?? []).map(([a, b]) => [Date.parse(a), Date.parse(b)] as const);
+    // Places to drive from/to, with minutes (unknown → the business's fallback allowance).
+    const fallback = page.travel?.fallbackMins ?? 30;
+    const drives = useTravel && where && where !== 'workshop'
+      ? (where.travel?.busy ?? page.busy.map(([a, b]) => [a, b, null] as [string, string, null]))
+          .map(([a, b, m]) => [Date.parse(a), Date.parse(b), (m ?? fallback) * 60_000] as const)
+      : null;
+    const homeMs = ((where && where !== 'workshop' ? where.travel?.home : null) ?? fallback) * 60_000;
     const earliest = Date.now() + page.leadHours * 3600_000;
     const [sh, sm] = hm(page.startTime);
     const [eh, em] = hm(page.endTime);
@@ -76,7 +106,17 @@ export default function BookingPage() {
         if (t < earliest) continue;
         const end = t + svc.durationMins * 60_000;
         const overlapping = busy.filter(([a, b]) => a < end && b > t).length;
-        if (overlapping < page.capacity) slots.push(t);
+        if (overlapping >= page.capacity) continue;
+        if (blocked.some(([a, b]) => a < end && b > t)) continue;
+        if (drives) {
+          // Time to get here from wherever the business is before (or from home at the start of the day)…
+          const before = drives.filter(([, b]) => b <= t && b > open - 12 * 3600_000).sort((x, y) => y[1] - x[1])[0];
+          if (before ? t < before[1] + before[2] : page.travel?.fromHome && t < open + homeMs) continue;
+          // …and to get to whatever comes next.
+          const after = drives.filter(([a]) => a >= end && a < close + 12 * 3600_000).sort((x, y) => x[0] - y[0])[0];
+          if (after && end + after[2] > after[0]) continue;
+        }
+        slots.push(t);
       }
       if (slots.length)
         out.push({
@@ -86,7 +126,7 @@ export default function BookingPage() {
         });
     }
     return out;
-  }, [page, svc]);
+  }, [page, svc, needWhere, where, useTravel]);
 
   const fmtTime = (t: number) => new Intl.DateTimeFormat('en-AU', { timeZone: page!.timezone, hour: 'numeric', minute: '2-digit' }).format(new Date(t));
   const chosenDay = days.find((d) => d.midnight === day) ?? null;
@@ -155,9 +195,39 @@ export default function BookingPage() {
             </div>
           </section>
 
-          {svc && (
+          {svc && useTravel && (
             <section className="book-card">
-              <h2>2. Pick a time</h2>
+              <h2>2. Where will the car be?</h2>
+              {where && where !== 'workshop' ? (
+                <p className="row between wrap" style={{ gap: 8, margin: 0 }}>
+                  <span>{where.address}</span>
+                  <button type="button" className="btn" onClick={() => { setWhere(null); setDay(null); setSlot(null); }}>Change</button>
+                </p>
+              ) : where === 'workshop' ? (
+                <p className="row between wrap" style={{ gap: 8, margin: 0 }}>
+                  <span>Bringing it to the workshop</span>
+                  <button type="button" className="btn" onClick={() => setWhere(null)}>Change</button>
+                </p>
+              ) : (
+                <>
+                  <p className="small muted" style={{ marginTop: 0 }}>So we can show times that leave room to get to you.</p>
+                  <AddressInput value={form.address} placeholder="Street address and suburb" onChange={(address) => setForm({ ...form, address })} />
+                  <div className="row wrap" style={{ gap: 8, marginTop: 10 }}>
+                    <button type="button" className="btn primary" disabled={form.address.trim().length < 4 || whereBusy} onClick={() => void lookUpTravel()}>
+                      {whereBusy ? 'Finding times…' : 'Show available times'}
+                    </button>
+                    {page.businessType === 'both' && (
+                      <button type="button" className="btn" onClick={() => { setForm({ ...form, address: '' }); setWhere('workshop'); }}>I'll bring it to the workshop</button>
+                    )}
+                  </div>
+                </>
+              )}
+            </section>
+          )}
+
+          {svc && !needWhere && (
+            <section className="book-card">
+              <h2>{useTravel ? 3 : 2}. Pick a time</h2>
               {!days.length ? (
                 <p className="muted">No times available – please call{page.phone ? ` ${page.phone}` : ''} to book.</p>
               ) : (
@@ -183,11 +253,11 @@ export default function BookingPage() {
 
           {svc && slot !== null && (
             <section className="book-card">
-              <h2>3. Your details</h2>
+              <h2>{useTravel ? 4 : 3}. Your details</h2>
               <label className="field"><span>Name *</span><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoComplete="name" /></label>
               <label className="field"><span>Mobile *</span><input required type="tel" inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} autoComplete="tel" placeholder="04…" /></label>
               <label className="field"><span>Email</span><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" /></label>
-              {askAddress && (
+              {askAddress && !useTravel && (
                 <label className="field">
                   <span>{mobile ? 'Where will the car be? *' : 'Your address (if you\'d like us to come to you)'}</span>
                   <AddressInput required={mobile} value={form.address} onChange={(address) => setForm({ ...form, address })} />

@@ -4,11 +4,12 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
 import { supabase } from '../cloud/supabase';
+import AddressInput from '../components/AddressInput';
 import NumberInput from '../components/NumberInput';
 import { Field, PageHeader } from '../components/ui';
 import { db, getSettings } from '../db';
 import { useAutosave } from '../hooks';
-import type { BookingService, BookingSettings, Settings } from '../types';
+import type { BookingService, BookingSettings, BookingTravel, Settings } from '../types';
 import { uid } from '../utils';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -60,6 +61,8 @@ export default function OnlineBookingSettings() {
   if (!s?.booking || slug === null) return <PageHeader back title="Online booking" />;
   const b = s.booking;
   const set = (patch: Partial<BookingSettings>) => setS({ ...s, booking: { ...b, ...patch } });
+  const travel: BookingTravel = { enabled: false, homeAddress: s.address || '', fromHome: false, fallbackMins: 30, ...b.travel };
+  const setTravel = (patch: Partial<BookingTravel>) => set({ travel: { ...travel, ...patch } });
   const setSvc = (id: string, patch: Partial<BookingService>) => set({ services: b.services.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
   const link = slug ? `https://app.spannr.au/book/${slug}` : '';
 
@@ -168,10 +171,44 @@ export default function OnlineBookingSettings() {
         <p className="wide small muted" style={{ margin: 0 }}>
           Times already taken by jobs in your schedule aren't offered. Set "jobs at the same time" above 1 if you have more than one mechanic or bay.
         </p>
+        <p className="wide small muted" style={{ margin: 0 }}>
+          Time off (a half day, a holiday, an appointment) is added from the <strong>Schedule</strong> – those times aren't offered either.
+        </p>
         <Field label="Message on your booking page (optional)" wide>
           <textarea rows={2} value={b.intro ?? ''} placeholder="e.g. Mobile mechanic servicing the Sunshine Coast. We come to your home or work." onChange={(e) => set({ intro: e.target.value })} />
         </Field>
       </section>
+
+      {s.businessType !== 'workshop' && (
+        <section className="card grid">
+          <h2 className="wide">Travel between jobs</h2>
+          <label className="wide row" style={{ gap: 10, alignItems: 'center' }}>
+            <input type="checkbox" style={{ width: 22, height: 22, minHeight: 0 }} checked={travel.enabled} onChange={(e) => setTravel({ enabled: e.target.checked })} />
+            <strong>Leave time to drive between jobs</strong>
+          </label>
+          <p className="wide small muted" style={{ margin: 0 }}>
+            Customers enter their address first. Each time offered leaves enough time to drive there from the job (or time off with a place) before it,
+            and on to the next one. Drive times come from Google Maps.
+            {travel.enabled && b.capacity > 1 && ' With more than one job at the same time, drive times aren\'t used.'}
+          </p>
+          {travel.enabled && (
+            <>
+              <Field label="Where your day starts (home or base)" wide>
+                <AddressInput value={travel.homeAddress} placeholder="e.g. Sippy Downs QLD" onChange={(homeAddress) => setTravel({ homeAddress })} />
+              </Field>
+              <label className="wide row small" style={{ gap: 8, alignItems: 'center' }}>
+                <input type="checkbox" style={{ width: 20, height: 20, minHeight: 0 }} checked={travel.fromHome} onChange={(e) => setTravel({ fromHome: e.target.checked })} />
+                My start time ({b.startTime}) is when I leave home – the drive to the first job comes out of the day
+              </label>
+              <Field label="If a drive time can't be worked out, allow">
+                <select value={travel.fallbackMins} onChange={(e) => setTravel({ fallbackMins: Number(e.target.value) })}>
+                  {[0, 15, 30, 45, 60].map((m) => <option key={m} value={m}>{m ? `${m} minutes` : 'no time'}</option>)}
+                </select>
+              </Field>
+            </>
+          )}
+        </section>
+      )}
     </>
   );
 }

@@ -25,3 +25,6 @@ verify_jwt = true
 
 [functions.rego-lookup]
 verify_jwt = true
+
+[functions.booking-travel]
+verify_jwt = false
