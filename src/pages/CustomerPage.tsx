@@ -32,7 +32,11 @@ function VehicleEditor({ vehicle, onDone }: { vehicle: Vehicle; onDone: () => vo
       <Field label="Next service due"><input type="date" value={v.nextServiceDate ?? ''} onChange={set('nextServiceDate')} /></Field>
       <Field label="Next service (km)"><input inputMode="numeric" value={v.nextServiceKm ?? ''} onChange={set('nextServiceKm')} /></Field>
       <Field label="Rego expiry"><input type="date" value={v.regoExpiry ?? ''} onChange={set('regoExpiry')} /></Field>
-      <Field label="Notes" wide><textarea rows={2} value={v.notes} onChange={set('notes')} /></Field>
+      <Field label="Note for the customer (shows on their customer page)" wide>
+        <textarea rows={2} value={v.customerNote ?? ''} onChange={set('customerNote')} maxLength={300}
+          placeholder="e.g. 150,000 km service due – includes the timing belt. Very important: if it breaks it can wreck the engine." />
+      </Field>
+      <Field label="Notes (only you see these)" wide><textarea rows={2} value={v.notes} onChange={set('notes')} /></Field>
       <div className="row wide">
         <button className="btn primary" onClick={async () => { await db.vehicles.put({ ...v, rego: v.rego.toUpperCase() }); onDone(); }}>Save vehicle</button>
         <button className="btn ghost" onClick={onDone}>Cancel</button>

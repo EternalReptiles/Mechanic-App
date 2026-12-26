@@ -40,7 +40,7 @@ import JobHistory from '../components/JobHistory';
 import AiNotes from '../ai/AiNotes';
 import AiQuote from '../ai/AiQuote';
 import { billableHours, clockOnPatch, stopAllPatch } from '../time/timer';
-import {
+import { nextServiceKmFrom,
   dayKey,
   fillTemplate,
   addMonthsISO,
@@ -146,7 +146,7 @@ export default function JobPage() {
     const km = Number(String(job!.odometer || vehicle?.odometer || '').replace(/\D/g, ''));
     updateVehicle({
       nextServiceDate: addMonthsISO(settings.serviceIntervalMonths),
-      nextServiceKm: km ? String(km + settings.serviceIntervalKm) : vehicle?.nextServiceKm ?? '',
+      nextServiceKm: km ? String(nextServiceKmFrom(km, settings.serviceIntervalKm || 10000)) : vehicle?.nextServiceKm ?? '',
     });
   }
 

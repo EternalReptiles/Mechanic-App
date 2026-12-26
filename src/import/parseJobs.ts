@@ -1,5 +1,5 @@
 import type { Customer, Job, JobStatus, PaymentMethod, Vehicle } from '../types';
-import { addMonthsISO, uid } from '../utils';
+import { addMonthsISO, nextServiceKmFrom, uid } from '../utils';
 import { isServiceJob } from '../stock';
 import { auPhone, type Cell, type Sheet } from './parseCustomers';
 
@@ -182,7 +182,7 @@ export function mapSm8Jobs(sheet: Sheet, opts: { customers: Customer[]; vehicles
     const date = addMonthsISO(opts.serviceMonths || 6, new Date(ls.when));
     if (!v.nextServiceDate || v.nextServiceDate < date) {
       v.nextServiceDate = date;
-      if (ls.km) v.nextServiceKm = String(ls.km + (opts.serviceKm || 10000));
+      if (ls.km) v.nextServiceKm = String(nextServiceKmFrom(ls.km, opts.serviceKm || 10000));
       if (!newVehicles.includes(v)) newVehicles.push(v);
     }
   }

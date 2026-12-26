@@ -1,5 +1,5 @@
 import type { Job, Settings, Vehicle, WorkNoteTemplate } from './types';
-import { addMonthsISO, fillTemplate, fmtDay } from './utils';
+import { nextServiceKmFrom, addMonthsISO, fillTemplate, fmtDay } from './utils';
 
 /** Starter "work done" wording – owners change these in Settings → Work done templates. */
 export const DEFAULT_WORK_NOTES: WorkNoteTemplate[] = [
@@ -55,7 +55,7 @@ export function fillWorkNote(t: WorkNoteTemplate, job: Job, vehicle: Vehicle | u
   const km = Number(String(job.odometer || vehicle?.odometer || '').replace(/\D/g, ''));
   const nextDate = vehicle?.nextServiceDate && vehicle.nextServiceDate > new Date().toISOString().slice(0, 10)
     ? vehicle.nextServiceDate : addMonthsISO(s.serviceIntervalMonths || 6);
-  const nextKm = km ? km + (s.serviceIntervalKm || 10000) : Number(vehicle?.nextServiceKm || 0);
+  const nextKm = km ? nextServiceKmFrom(km, s.serviceIntervalKm || 10000) : Number(vehicle?.nextServiceKm || 0);
   const text = fillTemplate(t.text, {
     odometer: km ? km.toLocaleString('en-AU') : '___',
     nextServiceDate: fmtDay(nextDate),

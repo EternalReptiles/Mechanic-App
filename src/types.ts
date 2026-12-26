@@ -49,6 +49,8 @@ export interface Vehicle {
   nextServiceKm?: string;
   /** ISO date (YYYY-MM-DD) */
   regoExpiry?: string;
+  /** Shown to the customer as an alert on their customer page, e.g. "Timing belt due at 150,000 km" */
+  customerNote?: string;
   /** Reminders already sent (by hand or automatically): `for` is the due date it was about, so a new due date starts fresh */
   reminders?: Partial<Record<'service' | 'rego', ReminderSent>>;
 }

@@ -1,12 +1,12 @@
 import Ico from '../components/Ico';
-import { CalendarCheck, IdCard, MessageSquare, Phone, Wrench } from 'lucide-react';
+import { CalendarCheck, IdCard, MessageSquare, Phone, TriangleAlert, Wrench } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../cloud/supabase';
 
 type Vehicle = {
   id: string; rego: string | null; make: string | null; model: string | null; year: string | null; odometer: string | null;
-  nextServiceDate: string | null; nextServiceKm: string | null; regoExpiry: string | null;
+  nextServiceDate: string | null; nextServiceKm: string | null; regoExpiry: string | null; alert?: string | null;
 };
 type PortalJob = {
   number: number; date: string; title: string | null; status: string; vehicleId: string | null; odometer: string | null;
@@ -87,6 +87,7 @@ export default function CustomerPortal() {
               <span><strong className="portal-car">{carName(v)}</strong><br /><span className="portal-rego">{v.rego}</span></span>
               {v.odometer && <small className="muted">{Number(v.odometer).toLocaleString('en-AU')} km</small>}
             </div>
+            {v.alert && <p className="portal-alert"><Ico n={TriangleAlert} /><span>{v.alert}</span></p>}
             {v.nextServiceDate && (
               <p className={`portal-due${due !== null && due < 30 ? ' soon' : ''}`}>
                 <Ico n={Wrench} />Next service {due !== null && due < 0 ? 'was due' : 'due'} <strong>{day(v.nextServiceDate)}</strong>

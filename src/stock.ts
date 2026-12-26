@@ -1,6 +1,6 @@
 import { db } from './db';
 import type { Job, PurchaseOrder } from './types';
-import { addMonthsISO } from './utils';
+import { nextServiceKmFrom, addMonthsISO } from './utils';
 
 const DONE = ['completed', 'invoiced', 'paid'];
 
@@ -40,7 +40,7 @@ export async function setNextServiceIfDone(job: Job): Promise<Partial<Job> | nul
   const km = Number(String(job.odometer || vehicle.odometer || '').replace(/\D/g, ''));
   // Don't pull an existing later date forward (e.g. one typed in by hand).
   if (!vehicle.nextServiceDate || vehicle.nextServiceDate < date) {
-    await db.vehicles.put({ ...vehicle, nextServiceDate: date, nextServiceKm: km ? String(km + kmStep) : vehicle.nextServiceKm ?? '' });
+    await db.vehicles.put({ ...vehicle, nextServiceDate: date, nextServiceKm: km ? String(nextServiceKmFrom(km, kmStep)) : vehicle.nextServiceKm ?? '' });
   }
   return { serviceDueSet: true };
 }
@@ -60,7 +60,7 @@ export async function fillServiceDueFromHistory(vehicleId: string): Promise<void
   const km = Number(String(last.odometer || '').replace(/\D/g, ''));
   await db.vehicles.update(vehicleId, {
     nextServiceDate: addMonthsISO(settings?.serviceIntervalMonths || 6, new Date(when(last))),
-    ...(km && !vehicle.nextServiceKm ? { nextServiceKm: String(km + (settings?.serviceIntervalKm || 10000)) } : {}),
+    ...(km && !vehicle.nextServiceKm ? { nextServiceKm: String(nextServiceKmFrom(km, settings?.serviceIntervalKm || 10000)) } : {}),
   });
 }
 
