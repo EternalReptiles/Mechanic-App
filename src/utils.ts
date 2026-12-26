@@ -15,8 +15,8 @@ export function uid(): string {
 }
 
 export const round2 = (n: number) => Math.round(n * 100) / 100;
-/** Next service km: odometer + interval, to the nearest 1,000 km (140,059 + 10,000 → 150,000). */
-export const nextServiceKmFrom = (km: number, step: number) => Math.round((km + step) / 1000) * 1000;
+/** Next service km: odometer + interval, rounded down to the 1,000 (140,059 + 10,000 → 150,000; 7,543 → 7,000). */
+export const nextServiceKmFrom = (km: number, step: number) => Math.floor((km + step) / 1000) * 1000;
 
 export const money = (n: number) =>
   n.toLocaleString('en-AU', { style: 'currency', currency: 'AUD' });
