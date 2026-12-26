@@ -1,5 +1,6 @@
 import Ico from '../components/Ico';
-import { ClipboardList, Eye } from 'lucide-react';
+import { CalendarOff, ClipboardList, Eye } from 'lucide-react';
+import { offLength, TimeOffForm } from '../pages/Schedule';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
@@ -41,6 +42,7 @@ export default function OnlineBookingSettings() {
   const [slugDraft, setSlugDraft] = useState('');
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
+  const [addingOff, setAddingOff] = useState(false);
   const catalog = useLiveQuery(() => db.catalog.orderBy('name').toArray(), []) ?? [];
 
   useEffect(() => {
@@ -61,6 +63,7 @@ export default function OnlineBookingSettings() {
   if (!s?.booking || slug === null) return <PageHeader back title="Online booking" />;
   const b = s.booking;
   const set = (patch: Partial<BookingSettings>) => setS({ ...s, booking: { ...b, ...patch } });
+  const upcomingOff = (s.timeOff ?? []).filter((o) => Date.parse(o.end) > Date.now()).sort((x, y) => x.start.localeCompare(y.start));
   const travel: BookingTravel = { enabled: false, homeAddress: s.address || '', fromHome: false, fallbackMins: 30, ...b.travel };
   const setTravel = (patch: Partial<BookingTravel>) => set({ travel: { ...travel, ...patch } });
   const setSvc = (id: string, patch: Partial<BookingService>) => set({ services: b.services.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
@@ -171,12 +174,33 @@ export default function OnlineBookingSettings() {
         <p className="wide small muted" style={{ margin: 0 }}>
           Times already taken by jobs in your schedule aren't offered. Set "jobs at the same time" above 1 if you have more than one mechanic or bay.
         </p>
-        <p className="wide small muted" style={{ margin: 0 }}>
-          Time off (a half day, a holiday, an appointment) is added from the <strong>Schedule</strong> – those times aren't offered either.
-        </p>
         <Field label="Message on your booking page (optional)" wide>
           <textarea rows={2} value={b.intro ?? ''} placeholder="e.g. Mobile mechanic servicing the Sunshine Coast. We come to your home or work." onChange={(e) => set({ intro: e.target.value })} />
         </Field>
+      </section>
+
+      <section className="card">
+        <h2><Ico n={CalendarOff} />Time off</h2>
+        <p className="small muted" style={{ marginTop: 0 }}>
+          Holidays, a half day, an appointment – customers can't book these times. It also shows on your Schedule.
+        </p>
+        {upcomingOff.length > 0 && (
+          <div className="timeoff-list">
+            {upcomingOff.map((o) => (
+              <div key={o.id} className="row between timeoff-row">
+                <span>
+                  <strong>{o.title || 'Time off'}</strong>
+                  <span className="muted small"> · {new Date(o.start).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })} · {offLength(o)}</span>
+                </span>
+                <button className="icon-btn danger" aria-label={`Remove ${o.title || 'time off'}`}
+                  onClick={() => setS({ ...s, timeOff: (s.timeOff ?? []).filter((x) => x.id !== o.id) })}>✕</button>
+              </div>
+            ))}
+          </div>
+        )}
+        {addingOff
+          ? <TimeOffForm existing={s.timeOff ?? []} onDone={() => setAddingOff(false)} onSave={(timeOff) => setS({ ...s, timeOff })} />
+          : <button className="btn" onClick={() => setAddingOff(true)}><Ico n={CalendarOff} />Add time off</button>}
       </section>
 
       {s.businessType !== 'workshop' && (

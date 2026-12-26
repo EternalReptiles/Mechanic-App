@@ -127,7 +127,12 @@ const localDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pa
 
 /** Add time off: a half day, a day or a holiday off, an appointment, a shift at another job. The form stays
  *  open with the same times and place, so several dates (or a roster) can be entered one after another. */
-function TimeOffForm({ existing, onDone }: { existing: TimeOff[]; onDone: () => void }) {
+export function TimeOffForm({ existing, onDone, onSave }: {
+  existing: TimeOff[];
+  onDone: () => void;
+  /** Save the new list here instead of straight to the database (a page that saves the whole settings itself). */
+  onSave?: (list: TimeOff[]) => void;
+}) {
   // Start from the last part-day entry's times and place (all-day entries have no useful times).
   const last = [...existing].reverse().find((t) => offLength(t) !== 'All day');
   const today = localDate(new Date());
@@ -165,7 +170,8 @@ function TimeOffForm({ existing, onDone }: { existing: TimeOff[]; onDone: () => 
     // Keep the list short: drop time off that finished more than a week ago.
     const cutoff = Date.now() - 7 * 86400_000;
     const kept = existing.filter((x) => Date.parse(x.end) > cutoff);
-    await db.settings.update('settings', { timeOff: [...kept, ...added] });
+    if (onSave) onSave([...kept, ...added]);
+    else await db.settings.update('settings', { timeOff: [...kept, ...added] });
     const fmt = (x: Date) => x.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
     setMsg(n > 1 ? `Added ${fmt(first)} to ${fmt(lastDay)}.` : `Added ${fmt(first)}. Change the date to add another.`);
     const next = localDate(new Date(ty, tm - 1, td + 1));
@@ -201,7 +207,7 @@ function TimeOffForm({ existing, onDone }: { existing: TimeOff[]; onDone: () => 
   );
 }
 
-function offLength(t: TimeOff) {
+export function offLength(t: TimeOff) {
   const a = new Date(t.start), b = new Date(t.end);
   if (a.getHours() === 0 && a.getMinutes() === 0 && b.getHours() === 23 && b.getMinutes() === 59) return 'All day';
   return `${fmtTime(t.start)}–${fmtTime(t.end)}`;
