@@ -22,7 +22,7 @@ which uploads `site/` and deploys the worker.
 ## To do
 
 - [x] Add opening hours to the site (footer, contact page and the Google listing data)
-- [ ] Add the ABN to the footer
+- [x] Add the ABN to the footer
 - [x] Add a "Read our Google reviews" link next to the reviews
 - [x] Point the Book buttons at the Spannr booking page (done: app.spannr.au/book/lnc-automotive)
       (change `/book` in `site/_redirects`)
