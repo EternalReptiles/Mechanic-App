@@ -35,7 +35,7 @@ npm run dev       # development server
 npm run build     # production build in dist/
 ```
 
-**Live site:** https://mechanic-app.withered-bonus-405e.workers.dev, hosted on Cloudflare. Cloudflare builds and publishes automatically whenever `main` changes (`npm run build`, then `npx wrangler deploy`, configured in `wrangler.jsonc`). Open the site on your phone and choose **Add to Home Screen** to install it.
+**Live site:** https://mechanic-app.withered-bonus-405e.workers.dev, hosted on Cloudflare. Cloudflare builds and publishes automatically whenever `main` changes (`npm run build`, then `npx wrangler deploy`, configured in `wrangler.jsonc`). In the Cloudflare dashboard (Workers & Pages → mechanic-app → Settings → Build) the build command must be `npm run build` and the deploy command `npx wrangler deploy` – `npx wrangler preview` only makes previews and fails without a `previews` block. Open the site on your phone and choose **Add to Home Screen** to install it.
 
 The old Netlify site (spannr.netlify.app, `scripts/deploy-netlify.sh`) is no longer used.
 
