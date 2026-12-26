@@ -1027,3 +1027,4 @@ h2 .ico, h3 .ico { color: var(--primary); }
 /* Online booking settings: upcoming time off */
 .timeoff-list { display: grid; gap: 6px; margin-bottom: 12px; }
 .timeoff-row { gap: 8px; padding: 8px 10px; border: 1px solid var(--border, #e2e8f0); border-radius: 10px; }
+.inv-portal { display: flex; justify-content: center; margin: 4px 0 16px; }

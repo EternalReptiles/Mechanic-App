@@ -61,6 +61,7 @@ export default function AutoMessages({ s, onChange }: { s: Settings; onChange: (
   const rv = { enabled: false, url: '', delayHours: 2, ...n.reviews };
   const sv = { enabled: false, daysBefore: 14, ...n.serviceReminders };
   const qf = { enabled: false, days: 2, ...n.quoteFollowUp };
+  const pw = { enabled: false, ...n.portalWelcome };
   const svPreview = `Hi Sam, your Mazda CX5 (ABC123) is due for a service Thu 4 Dec. ${
     s.booking?.enabled ? `Book online: https://app.spannr.au/book/… or call ${s.phone || 'us'}.` : s.phone ? `Call ${s.phone} to book.` : 'Reply to this message to book.'}`;
 
@@ -96,6 +97,16 @@ export default function AutoMessages({ s, onChange }: { s: Settings; onChange: (
             Inspections &amp; service reminders), or type it on the car. {s.booking?.enabled ? 'Includes your online booking link.' : 'Turn on Online booking to add a booking link.'} Sent once per service, 9am–6pm.
           </p>
         </>
+      )}
+      <label className="field checkbox wide">
+        <input type="checkbox" checked={!!pw.enabled} onChange={(e) => set({ portalWelcome: { enabled: e.target.checked, enabledAt: e.target.checked ? Date.now() : pw.enabledAt } })} />
+        <span>Text new customers their own customer page after their first job</span>
+      </label>
+      {pw.enabled && (
+        <p className="wide small preview" style={{ margin: 0 }}>
+          Preview: Hi Sam, thanks for choosing {s.businessName || 'your business'}! Your car's history &amp; invoices: https://spannr.au/r/…
+          <span className="muted"> – sent once per customer, the day after a paid job, 9:30am–7pm. The link is also on every online invoice.</span>
+        </p>
       )}
       <label className="field checkbox wide">
         <input type="checkbox" checked={!!rv.enabled} onChange={(e) => set({ reviews: { ...rv, enabled: e.target.checked, enabledAt: e.target.checked ? Date.now() : rv.enabledAt } })} />

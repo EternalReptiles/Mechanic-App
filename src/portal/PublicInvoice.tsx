@@ -8,7 +8,7 @@ type Inv = {
   customer: { name: string | null; address: string | null };
   vehicle: { rego: string | null; make: string | null; model: string | null; year: string | null } | null;
   odometer: string | null; jobNumber: number; title: string | null; poNumber: string | null; workNotes: string | null;
-  invoiceNumber: string | null; issued: string; dueDays: number;
+  invoiceNumber: string | null; issued: string; dueDays: number; portalPath?: string | null;
   lines: { description: string; qty: number; unitPrice: number; amount: number }[];
   gst: boolean; subtotal: number; gstAmount: number; total: number;
   paid: boolean; paidAt: string | null; payUrl: string | null;
@@ -90,6 +90,10 @@ export default function PublicInvoice() {
         </div>
         {inv.workNotes && <><h3 style={{ marginBottom: 4 }}>Work carried out</h3><p className="small pre" style={{ marginTop: 0 }}>{inv.workNotes}</p></>}
       </section>
+
+      {inv.portalPath?.startsWith('/my/') && (
+        <a className="portal-btn inv-portal" href={inv.portalPath}>See all your cars, service history and invoices</a>
+      )}
 
       <footer className="portal-foot">
         <div>{b.name}{b.abn ? ` · ABN ${b.abn}` : ''}</div>

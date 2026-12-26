@@ -434,6 +434,8 @@ export interface NotifySettings {
   quoteFollowUp?: { enabled: boolean; days: number; enabledAt?: number };
   /** Google review request after a paid job */
   reviews?: { enabled: boolean; url: string; delayHours: number; enabledAt?: number };
+  /** Once per customer, the day after a paid job: a text with the link to their own customer page */
+  portalWelcome?: { enabled: boolean; enabledAt?: number };
   /** Automatic "your car is due for a service" texts */
   serviceReminders?: { enabled: boolean; daysBefore: number };
 }

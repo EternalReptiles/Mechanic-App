@@ -42,9 +42,9 @@ export default function PortalShare({ customer, onChange }: { customer: Customer
             <button className="btn" onClick={() => void navigator.clipboard?.writeText(url).then(() => setCopied(true))}>{copied ? '✓ Copied' : <><Ico n={ClipboardList} />Copy link</>}</button>
             <a className="btn" href={url} target="_blank" rel="noreferrer">Open</a>
             <button className="btn ghost small" onClick={() => {
-              if (confirm('Turn off the old link? Anyone with it will no longer see the page. A new link is made next time you share.')) {
-                onChange({ ...customer, portalToken: undefined });
-                setOpen(false);
+              if (confirm('Turn off the old link? Anyone with it will no longer see the page. You get a new link to share.')) {
+                onChange({ ...customer, portalToken: newToken() });
+                setCopied(false);
               }
             }}>Reset link</button>
           </div>
