@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../cloud/supabase';
+import { isPressure, readingsText } from '../inspection';
+import type { CheckItem } from '../types';
+import { CHECK_LABEL } from '../utils';
 
 type Inv = {
   business: { name: string; phone: string | null; email: string | null; logo: string | null; brandColor: string | null; address: string | null; abn: string | null;
@@ -12,6 +15,8 @@ type Inv = {
   lines: { description: string; qty: number; unitPrice: number; amount: number }[];
   gst: boolean; subtotal: number; gstAmount: number; total: number;
   paid: boolean; paidAt: string | null; payUrl: string | null;
+  inspection?: Pick<CheckItem, 'label' | 'result' | 'note' | 'kind' | 'unit' | 'positions' | 'readings' | 'battery'>[];
+  nextService?: { date: string | null; km: string | null } | null;
 };
 
 const money = (n: number) => Number(n).toLocaleString('en-AU', { style: 'currency', currency: 'AUD' });
@@ -91,6 +96,8 @@ export default function PublicInvoice() {
         {inv.workNotes && <><h3 style={{ marginBottom: 4 }}>Work carried out</h3><p className="small pre" style={{ marginTop: 0 }}>{inv.workNotes}</p></>}
       </section>
 
+      <InspectionCard inv={inv} />
+
       {inv.portalPath?.startsWith('/my/') && (
         <a className="portal-btn inv-portal" href={inv.portalPath}>See all your cars, service history and invoices</a>
       )}
@@ -125,5 +132,42 @@ function BankBox({ inv }: { inv: Inv }) {
       {row('Account', b.accountNumber!)}
       {row('Reference', ref)}
     </div>
+  );
+}
+
+/** The vehicle inspection: work to do soon first (in colour), next service due, then the full list folded away. */
+function InspectionCard({ inv }: { inv: Inv }) {
+  const items = (inv.inspection ?? []).map((i) => ({ ...i, note: i.note ?? '' }) as CheckItem);
+  const next = inv.nextService;
+  if (!items.length && !next) return null;
+  const order = { urgent: 0, attention: 1 } as Record<string, number>;
+  const todo = items.filter((i) => i.result === 'urgent' || i.result === 'attention').sort((a, b) => order[a.result] - order[b.result]);
+  const kmText = next?.km ? `${Number(next.km).toLocaleString('en-AU')} km` : '';
+  const row = (i: CheckItem, k: number) => (
+    <div key={k} className="insp-row">
+      <span>
+        <strong>{i.label}</strong>
+        {readingsText(i) && <small className="muted">{readingsText(i)}</small>}
+        {i.note && <small className="insp-note">{i.note}</small>}
+      </span>
+      {!isPressure(i.label) && <small className="insp-pill" style={{ background: CHECK_LABEL[i.result]?.color }}>{i.result === 'attention' ? 'Soon' : CHECK_LABEL[i.result]?.label}</small>}
+    </div>
+  );
+  return (
+    <section className="portal-card">
+      <h2 style={{ marginTop: 0 }}>Vehicle inspection</h2>
+      {todo.length > 0
+        ? <><h3 className="insp-head">Recommended work</h3>{todo.map(row)}</>
+        : items.length > 0 && <p className="inv-paid" style={{ marginTop: 0 }}>✓ Everything we checked is OK</p>}
+      {next && (next.date || kmText) && (
+        <p className="portal-due"><strong>Next service due:</strong>&nbsp;{[next.date && day(next.date), kmText].filter(Boolean).join(' or ')}{next.date && kmText ? ', whichever comes first' : ''}</p>
+      )}
+      {items.length > 0 && (
+        <details className="insp-all">
+          <summary>See the full inspection ({items.length} items checked)</summary>
+          {items.map(row)}
+        </details>
+      )}
+    </section>
   );
 }
