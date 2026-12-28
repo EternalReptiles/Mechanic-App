@@ -13,7 +13,7 @@ import { dayKey, fmtDateTime, fmtTime } from '../utils';
 
 const ACTIVE = ['scheduled', 'in_progress', 'waiting'];
 
-/** Technician home: the jobs assigned to me, today first. No prices or money. */
+/** Technician home: today's jobs only (mine, plus today's unassigned ones to take). No prices or money. */
 export default function TechMyJobs() {
   const { userId, plan } = useCloud();
   const { customerMap, vehicleMap } = useLookups();
@@ -22,11 +22,12 @@ export default function TechMyJobs() {
   const mine = jobs.filter((j) => j.assignedTo === userId);
   const byTime = (a: Job, b: Job) => (a.scheduledStart || '~').localeCompare(b.scheduledStart || '~');
   const todays = mine.filter((j) => ACTIVE.includes(j.status) && (!j.scheduledStart || dayKey(new Date(j.scheduledStart)) <= today)).sort(byTime);
-  const upcoming = mine.filter((j) => ACTIVE.includes(j.status) && j.scheduledStart && dayKey(new Date(j.scheduledStart)) > today).sort(byTime);
+  // Only today's work, so the list stays short: other days are on the admin app's schedule.
+  const isToday = (j: Job) => !!j.scheduledStart && dayKey(new Date(j.scheduledStart)) === today;
   const finished = mine
-    .filter((j) => j.finishedAt && Date.now() - new Date(j.finishedAt).getTime() < 3 * 86400000)
+    .filter((j) => j.finishedAt && dayKey(new Date(j.finishedAt)) === today)
     .sort((a, b) => b.finishedAt!.localeCompare(a.finishedAt!));
-  const unassigned = jobs.filter((j) => !j.assignedTo && ACTIVE.includes(j.status)).sort(byTime);
+  const unassigned = jobs.filter((j) => !j.assignedTo && ACTIVE.includes(j.status) && isToday(j)).sort(byTime);
 
   const card = (j: Job, opts: { claim?: boolean } = {}) => {
     const v = vehicleMap.get(j.vehicleId);
@@ -63,9 +64,8 @@ export default function TechMyJobs() {
       {plan.effective === 'expired' && <p className="notice small">The business's Spannr trial has ended – ask the owner to choose a plan.</p>}
       <h2>Today</h2>
       {todays.length ? todays.map((j) => card(j)) : <Empty>No jobs for you today.</Empty>}
-      {upcoming.length > 0 && (<><h2>Coming up</h2>{upcoming.map((j) => card(j))}</>)}
-      {unassigned.length > 0 && (<><h2>Not assigned yet</h2>{unassigned.map((j) => card(j, { claim: true }))}</>)}
-      {finished.length > 0 && (<><h2>Finished recently</h2>{finished.map((j) => card(j))}</>)}
+      {unassigned.length > 0 && (<><h2>Today – not assigned yet</h2>{unassigned.map((j) => card(j, { claim: true }))}</>)}
+      {finished.length > 0 && (<><h2>Done today</h2>{finished.map((j) => card(j))}</>)}
     </>
   );
 }
