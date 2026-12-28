@@ -5,14 +5,15 @@ import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { goBack } from '../components/ui';
 import { brandVars } from '../brand';
-import { BATTERY_RESULTS, readingsText } from '../inspection';
+import { BATTERY_RESULTS, isPressure, readingsText } from '../inspection';
 import { db } from '../db';
 import { useSettings } from '../hooks';
 import type { CheckItem } from '../types';
 import { CHECK_LABEL, fmtDate, fmtDay, money, PAYMENT_LABEL, totals, vehicleLabel, invoiceDue, termsLabel } from '../utils';
 
 function InspectionTable({ items, onlyFlagged }: { items: CheckItem[]; onlyFlagged?: boolean }) {
-  const rows = items.filter((i) => i.result && (!onlyFlagged || i.result === 'attention' || i.result === 'urgent'));
+  const rows = items.filter((i) => i.result && (!onlyFlagged || i.result === 'attention' || i.result === 'urgent')
+    && !(isPressure(i.label) && !readingsText(i)));
   if (!rows.length) return null;
   return (
     <table className="doc-table check-table">
@@ -25,9 +26,9 @@ function InspectionTable({ items, onlyFlagged }: { items: CheckItem[]; onlyFlagg
               {i.note && <div className="small muted">{i.note}</div>}
             </td>
             <td>
-              <span className="check-pill" style={{ background: CHECK_LABEL[i.result].color }}>
+              {!isPressure(i.label) && <span className="check-pill" style={{ background: CHECK_LABEL[i.result].color }}>
                 {i.kind === 'battery' ? BATTERY_RESULTS.find((r) => r.result === i.result)?.label ?? CHECK_LABEL[i.result].label : CHECK_LABEL[i.result].label}
-              </span>
+              </span>}
             </td>
           </tr>
         ))}

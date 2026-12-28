@@ -98,6 +98,8 @@ export function readingsText(item: CheckItem): string {
 
 /** Rear brakes can be disc pads or drum shoes: shoes are fine much thinner (bonded linings run to about 1 mm). */
 export const isRearBrake = (label: string) => /^rear brake/i.test(label);
+/** Tyre pressures are just psi readings: no OK / Soon / Urgent rating shown or printed. */
+export const isPressure = (label: string) => /^tyre pressure/i.test(label);
 export const BRAKE_THRESHOLDS = {
   pads: { urgentBelow: 3, soonBelow: 5 },
   shoes: { urgentBelow: 1, soonBelow: 2 },

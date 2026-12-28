@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { autoRating, BATTERY_RESULTS, BRAKE_THRESHOLDS, isRearBrake, batteryHealth, itemsFromTemplate, normalizeInspection } from '../inspection';
+import { autoRating, BATTERY_RESULTS, BRAKE_THRESHOLDS, isPressure, isRearBrake, batteryHealth, itemsFromTemplate, normalizeInspection } from '../inspection';
 import type { CheckItem, CheckResult, InspectionTemplateItem } from '../types';
 import { CHECK_LABEL, uid } from '../utils';
 
@@ -119,14 +119,16 @@ export default function Checklist({
                           const next = { ...i, readings: { ...i.readings, [p]: num(e.target.value) } };
                           // Readings set the rating (pads under 3 mm = urgent, etc.) unless it's been chosen by hand.
                           const auto = autoRating(next);
-                          set(i.id, { readings: next.readings, ...(auto && (!i.result || i.result === autoRating(i)) ? { result: auto } : {}) });
+                          // Pressures have no rating: counted as checked once a psi is entered.
+                          if (isPressure(i.label)) set(i.id, { readings: next.readings, result: Object.values(next.readings ?? {}).some((x) => x != null) ? 'ok' : '' });
+                          else set(i.id, { readings: next.readings, ...(auto && (!i.result || i.result === autoRating(i)) ? { result: auto } : {}) });
                         }} />
                       <em>{i.unit}</em>
                     </span>
                   </label>
                 ))}
               </div>
-              {ratingButtons(i)}
+              {!isPressure(i.label) && ratingButtons(i)}
             </>
           ) : (
             ratingButtons(i)
