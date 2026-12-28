@@ -7,7 +7,7 @@ import SyncBadge from '../cloud/SyncBadge';
 import { Empty, PageHeader, StatusBadge } from '../components/ui';
 import { db } from '../db';
 import { useLookups } from '../hooks';
-import { isAnswered } from '../jobTemplates';
+import { includesInspection, inspectionProgress, isAnswered } from '../jobTemplates';
 import type { Job } from '../types';
 import { dayKey, fmtDateTime, fmtTime } from '../utils';
 
@@ -33,7 +33,8 @@ export default function TechMyJobs() {
     const v = vehicleMap.get(j.vehicleId);
     const c = customerMap.get(j.customerId);
     const tasks = j.tasks ?? [];
-    const done = tasks.filter(isAnswered).length;
+    const insp = tasks.length && includesInspection(j.tasksTemplate) ? inspectionProgress(j.checklist) : { done: 0, total: 0 };
+    const done = tasks.filter(isAnswered).length + insp.done;
     return (
       <div key={j.id} className="card tech-card">
         <Link to={`/jobs/${j.id}`} className="tech-card-link">
@@ -48,7 +49,7 @@ export default function TechMyJobs() {
               {j.scheduledStart ? (dayKey(new Date(j.scheduledStart)) === today ? `Today ${fmtTime(j.scheduledStart)}` : fmtDateTime(j.scheduledStart)) : 'No time set'}
               {j.location === 'workshop' ? <> · <Ico n={Wrench} />Workshop{j.keyTag && <> · <Ico n={KeyRound} />{j.keyTag}</>}</> : j.siteAddress ? <> · <Ico n={MapPin} />{j.siteAddress}</> : null}
             </span>
-            {tasks.length > 0 && <span className="muted"><Ico n={ListChecks} />{done}/{tasks.length}</span>}
+            {tasks.length > 0 && <span className="muted"><Ico n={ListChecks} />{done}/{tasks.length + insp.total}</span>}
           </div>
         </Link>
         {opts.claim && (

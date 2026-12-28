@@ -16,7 +16,7 @@ import { useCloud } from '../cloud/CloudProvider';
 import { WalkaroundSection } from '../walkaround/WalkaroundList';
 import { db } from '../db';
 import { useAutosave, useSettings } from '../hooks';
-import { finishJobPatch, includesInspection, missingRequired, odometerFromTasks, previousTasks, tasksFromTemplate, tasksWithOdometer, templatesFor } from '../jobTemplates';
+import { finishJobPatch, includesInspection, inspectionProgress, missingRequired, odometerFromTasks, previousTasks, tasksFromTemplate, tasksWithOdometer, templatesFor } from '../jobTemplates';
 import type { Job } from '../types';
 import { firstName, fmtDateTime, mapsUrl, smsUrl, telUrl } from '../utils';
 import { whenJobDone } from '../stock';
@@ -79,6 +79,9 @@ export default function TechJob() {
       setErr(`Fill in the required items first: ${missing.map((t) => t.label).join(', ')}.`);
       return;
     }
+    const insp = inspectionProgress(job!.checklist);
+    if (includesInspection(job!.tasksTemplate) && insp.done < insp.total
+      && !confirm(`${insp.total - insp.done} inspection item${insp.total - insp.done > 1 ? 's' : ''} not checked yet. Finish anyway?`)) return;
     const { patch, odometer } = finishJobPatch(job!, userId);
     update({ ...patch, ...autoWorkNotes({ ...job!, ...patch }, vehicle ?? undefined, settings) });
     if (odometer && vehicle) void db.vehicles.update(vehicle.id, { odometer });
@@ -141,15 +144,15 @@ export default function TechJob() {
         {tasks.length ? (
           <>
             <p className="small muted" style={{ marginTop: 0 }}>{job.tasksTemplate}</p>
-            <TaskChecklist tasks={tasks} onChange={(t) => {
+            <TaskChecklist tasks={tasks} extra={includesInspection(job.tasksTemplate) ? inspectionProgress(job.checklist) : undefined} onChange={(t) => {
               const km = odometerFromTasks(job.tasks, t);
               update(km === null ? { tasks: t } : { tasks: t, odometer: km });
               if (km && vehicle) void db.vehicles.update(vehicle.id, { odometer: km });
             }} readOnly={!!job.finishedAt} />
             {includesInspection(job.tasksTemplate) && (
               <div className="merged-inspection">
-                <h3>Inspection <span className="small muted" style={{ fontWeight: 400 }}>– goes on the customer's report</span></h3>
-                <Checklist items={job.checklist ?? []} template={settings.checklistTemplate} onChange={(checklist) => update({ checklist })} />
+                
+                <Checklist merged items={job.checklist ?? []} template={settings.checklistTemplate} onChange={(checklist) => update({ checklist })} />
               </div>
             )}
           </>

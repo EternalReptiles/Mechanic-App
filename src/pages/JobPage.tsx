@@ -25,7 +25,7 @@ import { autoWorkNotes } from '../workNotes';
 import { syncNow } from '../cloud/sync';
 import Upgrade from '../components/Upgrade';
 import TaskChecklist from '../components/TaskChecklist';
-import { finishJobPatch, includesInspection, missingRequired, odometerFromTasks, previousTasks, tasksFromTemplate, tasksWithOdometer, templatesFor } from '../jobTemplates';
+import { finishJobPatch, includesInspection, inspectionProgress, missingRequired, odometerFromTasks, previousTasks, tasksFromTemplate, tasksWithOdometer, templatesFor } from '../jobTemplates';
 import JobCardPayment from '../payments/JobCardPayment';
 import { QuickText } from '../components/SendMessage';
 import TextThread from '../messages/TextThread';
@@ -435,21 +435,24 @@ export default function JobPage() {
                 {job.tasksTemplate}
                 {job.finishedAt && ` · finished ${fmtDateTime(job.finishedAt)}${job.finishedBy ? ` by ${memberName(job.finishedBy)}` : ''}`}
               </p>
-              <TaskChecklist tasks={job.tasks} onChange={(tasks) => {
+              <TaskChecklist tasks={job.tasks} extra={includesInspection(job.tasksTemplate) ? inspectionProgress(job.checklist) : undefined} onChange={(tasks) => {
                 const km = odometerFromTasks(job.tasks, tasks);
                 update(km === null ? { tasks } : { tasks, odometer: km });
                 if (km) void updateVehicle({ odometer: km });
               }} />
               {includesInspection(job.tasksTemplate) && (
                 <div className="merged-inspection">
-                  <h3>Inspection <span className="small muted" style={{ fontWeight: 400 }}>– goes on the customer's report and invoice</span></h3>
-                  <Checklist items={job.checklist ?? []} template={settings.checklistTemplate} onChange={(checklist) => update({ checklist })} />
+                  
+                  <Checklist merged items={job.checklist ?? []} template={settings.checklistTemplate} onChange={(checklist) => update({ checklist })} />
                 </div>
               )}
               {!job.finishedAt && (
                 <button className="btn primary block" onClick={() => {
                   const miss = missingRequired(job.tasks);
                   if (miss.length) return alert(`Still to do: ${miss.map((t) => t.label).join(', ')}`);
+                  const insp = inspectionProgress(job.checklist);
+                  if (includesInspection(job.tasksTemplate) && insp.done < insp.total
+                    && !confirm(`${insp.total - insp.done} inspection item${insp.total - insp.done > 1 ? 's' : ''} not checked yet. Finish anyway?`)) return;
                   const { patch, odometer } = finishJobPatch(job, userId);
                   update({ ...patch, ...autoWorkNotes({ ...job, ...patch }, vehicle, settings) });
                   if (odometer && vehicle) void db.vehicles.update(vehicle.id, { odometer });

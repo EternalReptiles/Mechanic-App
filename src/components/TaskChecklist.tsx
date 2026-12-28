@@ -6,19 +6,23 @@ export default function TaskChecklist({
   tasks,
   onChange,
   readOnly = false,
+  extra,
 }: {
   tasks: JobTask[];
   onChange: (tasks: JobTask[]) => void;
   readOnly?: boolean;
+  /** Items shown below as part of the same list (a service's inspection), counted in the progress bar */
+  extra?: { done: number; total: number };
 }) {
   const set = (id: string, patch: Partial<JobTask>) => onChange(tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)));
-  const done = tasks.filter(isAnswered).length;
+  const done = tasks.filter(isAnswered).length + (extra?.done ?? 0);
+  const total = tasks.length + (extra?.total ?? 0);
 
   return (
     <div className="tasks">
       <div className="task-progress">
-        <div className="bar"><span style={{ width: `${tasks.length ? (done / tasks.length) * 100 : 0}%` }} /></div>
-        <span className="small muted">{done} of {tasks.length} done</span>
+        <div className="bar"><span style={{ width: `${total ? (done / total) * 100 : 0}%` }} /></div>
+        <span className="small muted">{done} of {total} done</span>
       </div>
       {tasks.map((t) => {
         const answered = isAnswered(t);

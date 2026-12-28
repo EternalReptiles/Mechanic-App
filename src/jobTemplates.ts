@@ -146,3 +146,5 @@ export function finishJobPatch(
 
 /** Service checklists include the vehicle inspection in the same list (one list to fill in, not two). */
 export const includesInspection = (templateName?: string) => /service|logbook/i.test(templateName ?? '');
+/** A service's inspection items, counted as part of its job checklist. */
+export const inspectionProgress = (items: { result: string }[] = []) => ({ done: items.filter((i) => i.result).length, total: items.length });

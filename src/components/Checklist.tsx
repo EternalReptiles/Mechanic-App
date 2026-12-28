@@ -17,15 +17,20 @@ export default function Checklist({
   items,
   template,
   onChange,
+  merged = false,
 }: {
   items: CheckItem[];
   template: (string | InspectionTemplateItem)[];
   onChange: (items: CheckItem[]) => void;
+  /** Shown as the rest of a service's job checklist: no separate header, starts by itself */
+  merged?: boolean;
 }) {
   // Inspections started before an item changed get the new version (keeping what's already been ticked).
   const upgraded = upgradeItems(items);
   useEffect(() => { if (upgraded !== items) onChange(upgraded); }, [upgraded]); // eslint-disable-line react-hooks/exhaustive-deps
   items = upgraded;
+  useEffect(() => { if (merged && !items.length) onChange(itemsFromTemplate(normalizeInspection(template))); }, [merged, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!items.length && merged) return null;
   if (!items.length)
     return (
       <div>
@@ -57,11 +62,13 @@ export default function Checklist({
   );
 
   return (
-    <div className="checklist">
-      <div className="row between small">
-        <span className="muted">{done} of {items.length} checked{flagged ? ` · ${flagged} flagged` : ''}</span>
-        <button className="btn ghost" onClick={() => onChange(items.map((i) => (i.result ? i : { ...i, result: 'ok' })))}>Mark rest OK</button>
-      </div>
+    <div className={`checklist${merged ? ' merged' : ''}`}>
+      {!merged && (
+        <div className="row between small">
+          <span className="muted">{done} of {items.length} checked{flagged ? ` · ${flagged} flagged` : ''}</span>
+          <button className="btn ghost" onClick={() => onChange(items.map((i) => (i.result ? i : { ...i, result: 'ok' })))}>Mark rest OK</button>
+        </div>
+      )}
 
       {items.map((i) => (
         <div key={i.id} className="check-item">
@@ -146,7 +153,10 @@ export default function Checklist({
           const label = prompt('Item to check');
           if (label) onChange([...items, { id: uid(), label, result: '', note: '', kind: 'rating' }]);
         }}>+ Add item</button>
-        <button className="btn ghost danger" onClick={() => confirm('Clear the whole inspection?') && onChange([])}>Clear inspection</button>
+        {merged
+          ? done < items.length && <button className="btn ghost" onClick={() => onChange(items.map((i) => (i.result ? i : { ...i, result: 'ok' })))}>Mark rest OK</button>
+          : <button className="btn ghost danger" onClick={() => confirm('Clear the whole inspection?') && onChange([])}>Clear inspection</button>}
+        {merged && flagged > 0 && <span className="small muted">{flagged} flagged for the customer</span>}
       </div>
     </div>
   );
