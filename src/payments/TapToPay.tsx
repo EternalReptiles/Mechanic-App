@@ -34,6 +34,8 @@ export default function TapToPay({ job, customer, businessName, onPaid }: {
   const { businessId, can, isAdmin } = useCloud();
   const settings = useSettings();
   const [phase, setPhase] = useState<TapPhase | null>(null);
+  // Leaving the screen while it's waiting for a tap: stop waiting, so the next tap doesn't find the reader busy.
+  useEffect(() => () => { void cancelTap(); }, []);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [receipt, setReceipt] = useState('');
   // Apple 1.6: ask Apple (via Stripe) whether this merchant has accepted the Tap to Pay terms.
@@ -56,7 +58,8 @@ export default function TapToPay({ job, customer, businessName, onPaid }: {
       onPaid(r.paidAt ?? new Date().toISOString());
     } catch (e) {
       const text = (e as Error).message;
-      setOutcome({ kind: /cancel/i.test(text) ? 'cancelled' : /timed? ?out/i.test(text) ? 'timedout' : 'declined', amount: cents, text });
+      // Only a real card decline says "Declined"; anything else (connection, setup) is "Not charged".
+      setOutcome({ kind: /declin/i.test(text) ? 'declined' : /timed? ?out/i.test(text) ? 'timedout' : 'cancelled', amount: cents, text });
     } finally {
       setPhase(null);
     }

@@ -81,6 +81,7 @@ export function friendlyTapError(e: unknown): string {
   const msg = String((e as Error)?.message ?? e ?? '');
   if (/osVersionNotSupported|os version|update.*ios|ios.*(too old|not supported)/i.test(msg))
     return 'Tap to Pay on iPhone needs a newer version of iOS. Update your iPhone in Settings → General → Software Update, then try again.';
+  if (isBusy(e)) return 'Tap to Pay was still getting ready – nothing was charged. Tap the button again.';
   if (/cancel/i.test(msg)) return 'Payment cancelled – nothing was charged.';
   if (/declin/i.test(msg)) return 'The card was declined – no money was taken. Ask the customer to try another card.';
   if (/timed? ?out/i.test(msg)) return 'The payment timed out – nothing was charged. Try again.';
@@ -111,8 +112,22 @@ function start(): Promise<void> {
   return started;
 }
 
-/** Gets this phone ready to take payments for the business (first time: Apple's Tap to Pay terms appear). */
-export async function prepareTapToPay(businessId: string, businessName: string) {
+/** "Reader is busy": another Tap to Pay command (connecting, an earlier tap) hadn't finished yet. */
+const isBusy = (e: unknown) => /busy|already in progress|another command|in progress/i.test(String((e as Error)?.message ?? e ?? ''));
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+let preparing: Promise<void> | null = null;
+/**
+ * Gets this phone ready to take payments for the business (first time: Apple's Tap to Pay terms appear).
+ * The background warm-up and the pay button share one connection attempt, so they never run into each other
+ * ("the reader is busy").
+ */
+export function prepareTapToPay(businessId: string, businessName: string): Promise<void> {
+  if (!preparing) preparing = doPrepare(businessId, businessName).finally(() => { preparing = null; });
+  return preparing;
+}
+
+async function doPrepare(businessId: string, businessName: string) {
   business = businessId;
   await start();
   if (connectedFor === businessId && (await StripeTerminal.getConnectedReader()).reader) return;
@@ -146,7 +161,13 @@ export async function isAccountLinked(businessId: string): Promise<boolean | nul
  * then shows Apple's "How to Tap" guide.
  */
 export async function enableTapToPay(businessId: string, businessName: string) {
-  await prepareTapToPay(businessId, businessName);
+  try {
+    await prepareTapToPay(businessId, businessName);
+  } catch (e) {
+    if (!isBusy(e)) throw new Error(friendlyTapError(e));
+    await wait(1500);
+    await prepareTapToPay(businessId, businessName).catch((e2) => { throw new Error(friendlyTapError(e2)); });
+  }
   markEnabled(businessId);
   await educate();
 }
@@ -211,13 +232,30 @@ export type TapPhase = 'preparing' | 'tapping' | 'processing';
 export async function tapToPayForJob(businessId: string, businessName: string, jobId: string, onPhase: (p: TapPhase) => void = () => {}): Promise<TapResult> {
   onPhase('preparing');
   const firstTime = (await isAccountLinked(businessId)) === false || !isEnabledHere(businessId);
-  await prepareTapToPay(businessId, businessName);
+  try {
+    await prepareTapToPay(businessId, businessName);
+  } catch (e) {
+    if (!isBusy(e)) throw new Error(friendlyTapError(e));
+    await wait(1500);
+    await prepareTapToPay(businessId, businessName).catch((e2) => { throw new Error(friendlyTapError(e2)); });
+  }
   markEnabled(businessId);
   if (firstTime) await educate();
   const pi = await stripeApi<{ clientSecret: string; id: string; amount: number }>('terminal_payment', businessId, { jobId });
   try {
     onPhase('tapping');
-    await StripeTerminal.collectPaymentMethod({ paymentIntent: pi.clientSecret });
+    try {
+      await StripeTerminal.collectPaymentMethod({ paymentIntent: pi.clientSecret });
+    } catch (e) {
+      if (!isBusy(e)) throw e;
+      // Something was still running (an earlier tap that wasn't cleared, or the connection finishing): clear it and go again.
+      onPhase('preparing');
+      await cancelTap();
+      await wait(1500);
+      await prepareTapToPay(businessId, businessName);
+      onPhase('tapping');
+      await StripeTerminal.collectPaymentMethod({ paymentIntent: pi.clientSecret });
+    }
     onPhase('processing');
     await StripeTerminal.confirmPaymentIntent();
   } catch (e) {
