@@ -6,7 +6,7 @@ import Ico from '../components/Ico';
 import { Camera, Clock, KeyRound, ListChecks, MapPin, MessageSquare, Navigation, Pause, Phone, Play, User, Wrench } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import Checklist from '../components/Checklist';
 import { QuickText } from '../components/SendMessage';
 import Photos from '../components/Photos';
@@ -30,6 +30,7 @@ import { clockOnPatch, stopAllPatch } from '../time/timer';
 /** Technician's job screen: what to do, the checklist, photos, and "Mark finished". No prices. */
 export default function TechJob() {
   const { id = '' } = useParams();
+  const navigate = useNavigate();
   const settings = useSettings();
   const { userId, memberName, can } = useCloud();
   const [job, setJob] = useState<Job | null | undefined>(undefined);
@@ -152,7 +153,7 @@ export default function TechJob() {
             {includesInspection(job.tasksTemplate) && (
               <div className="merged-inspection">
                 
-                <Checklist merged items={job.checklist ?? []} template={settings.checklistTemplate} onChange={(checklist) => update({ checklist })} />
+                <Checklist merged onQuote={() => navigate(`/jobs/${job.id}/video?quote=1`)} items={job.checklist ?? []} template={settings.checklistTemplate} onChange={(checklist) => update({ checklist })} />
               </div>
             )}
           </>
@@ -194,7 +195,7 @@ export default function TechJob() {
       {!(tasks.length && includesInspection(job.tasksTemplate)) && (
         <details className="card">
           <summary><strong>Vehicle inspection</strong> <span className="muted small">(battery, brakes, tyres…)</span></summary>
-          <Checklist items={job.checklist ?? []} template={settings.checklistTemplate} onChange={(checklist) => update({ checklist })} />
+          <Checklist onQuote={() => navigate(`/jobs/${job.id}/video?quote=1`)} items={job.checklist ?? []} template={settings.checklistTemplate} onChange={(checklist) => update({ checklist })} />
         </details>
       )}
 

@@ -2,7 +2,7 @@ import Ico from '../components/Ico';
 import { ClipboardList, FolderOpen, PenLine, Send, Video } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useCloud } from '../cloud/CloudProvider';
 import { supabase } from '../cloud/supabase';
 import CatalogPicker from '../components/CatalogPicker';
@@ -29,6 +29,9 @@ import SendMessage from '../components/SendMessage';
 
 export default function Compose() {
   const { id = '' } = useParams();
+  // ?quote=1: extra work found on the job, sent as a quote to approve (a video is optional).
+  const quoteMode = useSearchParams()[0].get('quote') === '1';
+  const [showVideo, setShowVideo] = useState(!quoteMode);
   const navigate = useNavigate();
   const settings = useSettings();
   const inc = !!settings.pricesIncGst && settings.gstRegistered;
@@ -69,8 +72,9 @@ export default function Compose() {
       })),
     );
     const v = data.vehicle ? [data.vehicle.make, data.vehicle.model].filter(Boolean).join(' ') || data.vehicle.rego : 'car';
-    setMessage(
-      `Hi ${firstName(data.customer?.name ?? '')}, here's a video of your ${v}. Tap Yes/No for each item, then sign:`,
+    setMessage(quoteMode
+      ? `Hi ${firstName(data.customer?.name ?? '')}, while working on your ${v} we found some extra work. Here's a quote – tap Yes/No for each item, then sign:`
+      : `Hi ${firstName(data.customer?.name ?? '')}, here's a video of your ${v}. Tap Yes/No for each item, then sign:`,
     );
   }, [data, items]);
 
@@ -164,13 +168,17 @@ export default function Compose() {
 
   return (
     <div className="content">
-      <PageHeader back title="Video walk-around" />
+      <PageHeader back title={quoteMode ? 'Quote extra work' : 'Video walk-around'} />
       <p className="muted small">
         Job #{job.number} · {customer?.name || 'No customer'} · {vehicleLabel(vehicle) || 'No vehicle'}
       </p>
 
+      {quoteMode && <p className="small" style={{ marginTop: 0 }}>Work you found that wasn't approved before the job. Add a price to each item and send it – the customer says yes or no to each one, and what they approve can be added to this job.</p>}
+      {!showVideo ? (
+        <button className="btn block" onClick={() => setShowVideo(true)}><Ico n={Video} />Add a video (optional)</button>
+      ) : (
       <section className="card">
-        <h2>1. Video</h2>
+        <h2>1. Video{quoteMode ? ' (optional)' : ''}</h2>
         {recording ? (
           <VideoRecorder onCancel={() => setRecording(false)} onDone={(b) => { setRecording(false); setVideo(b); }} />
         ) : video ? (
@@ -191,6 +199,7 @@ export default function Compose() {
           </div>
         )}
       </section>
+      )}
 
       <section className="card">
         <h2>2. What needs doing</h2>

@@ -1,5 +1,5 @@
 import Ico from '../components/Ico';
-import { ClipboardList, Eye, FilePen, FileText, PenLine, Repeat, Send, Video } from 'lucide-react';
+import { ClipboardList, Eye, FilePen, FilePlus, FileText, PenLine, Repeat, Send, Video } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCloud } from '../cloud/CloudProvider';
@@ -147,6 +147,7 @@ export function WalkaroundSection({ job, onAddLines, showList = true }: {
         Film the car, list what it needs with prices, and send it. The customer approves or declines each item and signs.
       </p>
       <Link className="btn primary block" to={`/jobs/${job.id}/video`}><Ico n={Video} />New video walk-around</Link>
+      <Link className="btn block" style={{ marginTop: 8 }} to={`/jobs/${job.id}/video?quote=1`}><Ico n={FilePlus} />Quote extra work found</Link>
       {showList
         ? <ApprovalList job={job} kinds={['walkaround']} onAddLines={onAddLines} />
         : <p className="muted small" style={{ marginBottom: 0 }}>Sent walk-arounds and what the customer approved are on the Billing tab.</p>}

@@ -18,12 +18,15 @@ export default function Checklist({
   template,
   onChange,
   merged = false,
+  onQuote,
 }: {
   items: CheckItem[];
   template: (string | InspectionTemplateItem)[];
   onChange: (items: CheckItem[]) => void;
   /** Shown as the rest of a service's job checklist: no separate header, starts by itself */
   merged?: boolean;
+  /** Send the flagged items to the customer as a quote to approve */
+  onQuote?: () => void;
 }) {
   // Inspections started before an item changed get the new version (keeping what's already been ticked).
   const upgraded = upgradeItems(items);
@@ -156,8 +159,11 @@ export default function Checklist({
         {merged
           ? done < items.length && <button className="btn ghost" onClick={() => onChange(items.map((i) => (i.result ? i : { ...i, result: 'ok' })))}>Mark rest OK</button>
           : <button className="btn ghost danger" onClick={() => confirm('Clear the whole inspection?') && onChange([])}>Clear inspection</button>}
-        {merged && flagged > 0 && <span className="small muted">{flagged} flagged for the customer</span>}
+        {merged && flagged > 0 && !onQuote && <span className="small muted">{flagged} flagged for the customer</span>}
       </div>
+      {onQuote && flagged > 0 && (
+        <button className="btn primary block" onClick={onQuote}>Quote the {flagged} item{flagged > 1 ? 's' : ''} found for approval →</button>
+      )}
     </div>
   );
 }

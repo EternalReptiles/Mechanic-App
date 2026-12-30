@@ -2,7 +2,7 @@ import { itemsFromTemplate, normalizeInspection } from '../inspection';
 import SplitJob from '../components/SplitJob';
 import PartsOrder, { PartsToAdd } from '../components/PartsOrder';
 import Ico from '../components/Ico';
-import { CalendarCheck, Car, CircleCheck, ClipboardList, FileText, Hand, ListChecks, MapPin, Navigation, Pause, PenLine, Phone, Play, Receipt, Timer, TriangleAlert, Truck, Wrench } from 'lucide-react';
+import { CalendarCheck, Car, CircleCheck, ClipboardList, FilePlus, FileText, Hand, ListChecks, MapPin, Navigation, Pause, PenLine, Phone, Play, Receipt, Timer, TriangleAlert, Truck, Wrench } from 'lucide-react';
 import JobProfit from '../components/JobProfit';
 import ScanInvoice from '../ai/ScanInvoice';
 import AddressInput from '../components/AddressInput';
@@ -443,7 +443,7 @@ export default function JobPage() {
               {includesInspection(job.tasksTemplate) && (
                 <div className="merged-inspection">
                   
-                  <Checklist merged items={job.checklist ?? []} template={settings.checklistTemplate} onChange={(checklist) => update({ checklist })} />
+                  <Checklist merged onQuote={can('walkarounds') ? () => navigate(`/jobs/${job.id}/video?quote=1`) : undefined} items={job.checklist ?? []} template={settings.checklistTemplate} onChange={(checklist) => update({ checklist })} />
                 </div>
               )}
               {!job.finishedAt && (
@@ -478,7 +478,7 @@ export default function JobPage() {
         <section className="card">
           {!(job.tasks?.length && includesInspection(job.tasksTemplate)) && <>
             <h2>Vehicle inspection</h2>
-            <Checklist items={job.checklist ?? []} template={settings.checklistTemplate} onChange={(checklist) => update({ checklist })} />
+            <Checklist onQuote={can('walkarounds') ? () => navigate(`/jobs/${job.id}/video?quote=1`) : undefined} items={job.checklist ?? []} template={settings.checklistTemplate} onChange={(checklist) => update({ checklist })} />
           </>}
           {(job.checklist?.length ?? 0) > 0 && (
             <Link className="btn block" to={`/jobs/${job.id}/report`}><Ico n={ClipboardList} />View inspection report</Link>
@@ -495,6 +495,9 @@ export default function JobPage() {
       {tab === 'billing' && (
         <>
           {/* Quotes and walk-arounds sent, what the customer approved, and adding it to the job – first, so it's seen before the bill. */}
+          {can('walkarounds') && job.status !== 'paid' && (
+            <Link className="btn block" style={{ marginBottom: 12 }} to={`/jobs/${job.id}/video?quote=1`}><Ico n={FilePlus} />Quote extra work found (for approval)</Link>
+          )}
           <ApprovalList
             job={job}
             kinds={['quote', 'walkaround', 'completion']}
