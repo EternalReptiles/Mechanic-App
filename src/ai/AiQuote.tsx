@@ -2,6 +2,7 @@ import Ico from '../components/Ico';
 import { Lightbulb, Sparkles } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useCloud } from '../cloud/CloudProvider';
 import { db } from '../db';
 import type { Job, LineItem, Vehicle } from '../types';
@@ -14,6 +15,7 @@ const RESULT: Record<string, string> = { urgent: 'URGENT', attention: 'Needs att
 /** Quote from inspection: suggests labour and parts for what the inspection found. */
 export default function AiQuote({ job, vehicle, labourRate, update }: { job: Job; vehicle?: Vehicle; labourRate: number; update: (p: Partial<Job>) => void }) {
   const { businessId } = useCloud();
+  const navigate = useNavigate();
   const catalog = useLiveQuery(() => db.catalog.toArray(), []) ?? [];
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -83,10 +85,14 @@ export default function AiQuote({ job, vehicle, labourRate, update }: { job: Job
           ))}
           {note && <p className="small muted"><Ico n={Lightbulb} />{note}</p>}
           <div className="row wrap">
-            <button className="btn primary grow" disabled={!lines.some((l) => l.on)} onClick={add}>Add to job</button>
+            <button className="btn primary grow" disabled={!lines.some((l) => l.on)}
+              onClick={() => navigate(`/jobs/${job.id}/video?quote=1`, { state: { aiLines: lines.filter((l) => l.on).map(({ on: _on, ...l }) => l) } })}>
+              Send to the customer to approve →
+            </button>
+            <button className="btn" disabled={!lines.some((l) => l.on)} onClick={add}>Add to job (already approved)</button>
             <button className="btn ghost" onClick={() => setLines(null)}>Discard</button>
           </div>
-          <p className="small muted" style={{ marginBottom: 0 }}>Hours and parts are AI estimates – check them and fill in any missing prices on the Billing tab.</p>
+          <p className="small muted" style={{ marginBottom: 0 }}>Hours and parts are AI estimates – check them and fill in any missing prices before sending.</p>
         </>
       )}
       {err && <p className="error small">{err}</p>}

@@ -1,8 +1,9 @@
+import type { LineItem } from '../types';
 import Ico from '../components/Ico';
 import { ClipboardList, FolderOpen, PenLine, Send, Video } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useCloud } from '../cloud/CloudProvider';
 import { supabase } from '../cloud/supabase';
 import CatalogPicker from '../components/CatalogPicker';
@@ -32,6 +33,8 @@ export default function Compose() {
   // ?quote=1: extra work found on the job, sent as a quote to approve (a video is optional).
   const quoteMode = useSearchParams()[0].get('quote') === '1';
   const [showVideo, setShowVideo] = useState(!quoteMode);
+  // From the AI 'Suggest quote': labour and parts per repair, already priced.
+  const aiLines = (useLocation().state as { aiLines?: (Omit<LineItem, 'id'> & { repair: string })[] } | null)?.aiLines;
   const navigate = useNavigate();
   const settings = useSettings();
   const inc = !!settings.pricesIncGst && settings.gstRegistered;
@@ -61,7 +64,21 @@ export default function Compose() {
   useEffect(() => {
     if (!data || items) return;
     const flagged = (data.job.checklist ?? []).filter((c) => c.result === 'urgent' || c.result === 'attention');
-    setItems(
+    if (aiLines?.length) {
+      const near = (a: string, b: string) => a.toLowerCase().includes(b.toLowerCase()) || b.toLowerCase().includes(a.toLowerCase());
+      const repairs = [...new Set(aiLines.map((l) => l.repair))];
+      const used = new Set<string>();
+      const fromAi: WalkItem[] = repairs.map((rep) => {
+        const f = flagged.find((c) => near(c.label, rep));
+        if (f) used.add(f.id);
+        const lines = aiLines.filter((l) => l.repair === rep).map(({ repair: _r, ...l }) => l);
+        return { id: uid(), title: rep, note: f ? [readingsText(f), f.note].filter(Boolean).join(' – ') : '',
+          priority: f?.result === 'urgent' ? 'urgent' : 'soon', lines, total: itemTotal(lines, settings.gstRegistered) };
+      });
+      const rest: WalkItem[] = flagged.filter((c) => !used.has(c.id)).map((c) => ({ id: uid(), title: c.label,
+        note: [readingsText(c), c.note].filter(Boolean).join(' – '), priority: c.result === 'urgent' ? 'urgent' : 'soon', lines: [], total: 0 }));
+      setItems([...fromAi, ...rest]);
+    } else setItems(
       flagged.map((c) => ({
         id: uid(),
         title: c.label,
