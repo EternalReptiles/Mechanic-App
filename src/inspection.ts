@@ -25,6 +25,7 @@ export const DEFAULT_INSPECTION: InspectionTemplateItem[] = [
   TREAD,
   PRESSURES,
   rating('Suspension & steering'),
+  rating('Wheel bearings'),
   rating('Lights & indicators'),
   rating('Wipers & washers'),
   rating('Exhaust'),
