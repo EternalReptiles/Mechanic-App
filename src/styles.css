@@ -1056,3 +1056,9 @@ h2 .ico, h3 .ico { color: var(--primary); }
 .add-jump { margin: 0 0 8px; }
 .merge-row { display: block; width: 100%; text-align: left; margin: 6px 0; }
 .merge-customer { margin: 16px 0; }
+.job-who { margin: -6px 0 12px; color: var(--muted); font-size: 15px; }
+.job-who a { color: inherit; font-weight: 600; }
+.job-quick { gap: 6px; }
+.job-quick .btn { padding: 8px 10px; min-height: 40px; font-size: 14px; }
+.extra-work-link { margin: 0 0 12px; font-size: 14px; }
+.extra-work-link a { display: inline-flex; align-items: center; gap: 6px; }

@@ -46,6 +46,7 @@ import { nextServiceKmFrom,
   addMonthsISO,
   daysUntil,
   firstName,
+  vehicleLabel,
   fmtDateTime,
   fmtDay,
   fromLocalInput,
@@ -185,6 +186,13 @@ export default function JobPage() {
         title={<>Job #{job.number} <StatusBadge status={job.status} /></>}
         actions={<span className="muted small">{saved ? 'Saved ✓' : 'Saving…'}</span>}
       />
+      {(customer || vehicle) && (
+        <p className="job-who">
+          {customer && <Link to={`/customers/${customer.id}`}>{customer.name || 'Customer'}</Link>}
+          {customer && vehicle && ' · '}
+          {vehicle && vehicleLabel(vehicle)}
+        </p>
+      )}
 
       {next && (
         <button className="btn primary block big" onClick={() => next.to === 'in_progress'
@@ -251,7 +259,7 @@ export default function JobPage() {
         </div>
       )}
 
-      <div className="row wrap quick-actions">
+      <div className="row wrap quick-actions job-quick">
         {customer?.phone && <a className="btn" href={telUrl(customer.phone)}><Ico n={Phone} />Call</a>}
         {job.arrivedAt && <span className="pill-ok"><Ico n={MapPin} />Arrived {fmtDateTime(job.arrivedAt)}</span>}
         {customer?.phone && !inWorkshop && job.arrivedAt && job.status === 'in_progress' && Date.now() - new Date(job.arrivedAt).getTime() < 2 * 3600e3 && (
@@ -495,8 +503,8 @@ export default function JobPage() {
       {tab === 'billing' && (
         <>
           {/* Quotes and walk-arounds sent, what the customer approved, and adding it to the job – first, so it's seen before the bill. */}
-          {can('walkarounds') && job.status !== 'paid' && (
-            <Link className="btn block" style={{ marginBottom: 12 }} to={`/jobs/${job.id}/video?quote=1`}><Ico n={FilePlus} />Quote extra work found (for approval)</Link>
+          {can('walkarounds') && ['in_progress', 'waiting', 'completed'].includes(job.status) && (
+            <p className="extra-work-link"><Link to={`/jobs/${job.id}/video?quote=1`}><Ico n={FilePlus} />Found extra work? Send a quote for approval</Link></p>
           )}
           <ApprovalList
             job={job}
