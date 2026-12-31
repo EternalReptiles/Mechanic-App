@@ -21,7 +21,7 @@ export default function TechApp() {
           <div className="shell tech-mode">
             {isTechPreview() && (
               <div className="preview-bar">
-                Technician preview <button className="link" onClick={exitTechPreview}>Exit</button>
+                Tech view <button className="link" onClick={() => exitTechPreview('/')}>Back to admin view</button>
               </div>
             )}
             <main className="content">

@@ -6,6 +6,7 @@ import JobCard from '../components/JobCard';
 import { Empty, PageHeader } from '../components/ui';
 import { useEffect, useState } from 'react';
 import { useCloud } from '../cloud/CloudProvider';
+import ViewSwitch from '../tech/ViewSwitch';
 import { daysLeft } from '../plans';
 import { platform } from '../native';
 import { supabase } from '../cloud/supabase';
@@ -101,6 +102,7 @@ export default function Dashboard() {
         title={settings.businessName && settings.businessName !== 'My Mobile Mechanics' ? settings.businessName : cloudName || settings.businessName || 'Dashboard'}
         actions={<><SyncBadge /><button className="btn primary" onClick={newJob}>+ New job</button></>}
       />
+      <ViewSwitch />
 
       {(plan.effective === 'expired' || plan.status === 'past_due' || (plan.effective === 'trial' && daysLeft(plan.trialEndsAt) <= 7)) && (
         <Link to="/settings/billing" className="banner attention">

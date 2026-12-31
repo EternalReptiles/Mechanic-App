@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { useCloud } from '../cloud/CloudProvider';
 import SyncBadge from '../cloud/SyncBadge';
+import ViewSwitch from './ViewSwitch';
 import { Empty, PageHeader, StatusBadge } from '../components/ui';
 import { db } from '../db';
 import { useLookups } from '../hooks';
@@ -62,6 +63,7 @@ export default function TechMyJobs() {
   return (
     <>
       <PageHeader title="My jobs" actions={<SyncBadge />} />
+      <ViewSwitch />
       {plan.effective === 'expired' && <p className="notice small">The business's Spannr trial has ended – ask the owner to choose a plan.</p>}
       <h2>Today</h2>
       {todays.length ? todays.map((j) => card(j)) : <Empty>No jobs for you today.</Empty>}

@@ -21,7 +21,7 @@ export default function TechAccount() {
           <Link className="btn" to="/timesheets"><Ico n={Timer} />My hours</Link>
           <Link className="btn" to="/settings/help"><Ico n={CircleHelp} />Help</Link>
           {isTechPreview() ? (
-            <button className="btn primary" onClick={exitTechPreview}>Exit technician preview</button>
+            <button className="btn primary" onClick={() => exitTechPreview('/')}>Back to admin view</button>
           ) : (
             <button className="btn ghost" onClick={() => void cloud.signOut()}>Sign out</button>
           )}

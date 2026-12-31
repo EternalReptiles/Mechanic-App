@@ -11,7 +11,7 @@ export function startTechPreview() {
   try { localStorage.setItem(KEY, '1'); } catch { /* ignore */ }
   window.location.href = '/';
 }
-export function exitTechPreview() {
+export function exitTechPreview(to = '/settings') {
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
-  window.location.href = '/settings';
+  window.location.href = to;
 }
