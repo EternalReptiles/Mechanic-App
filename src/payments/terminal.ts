@@ -131,16 +131,23 @@ export function prepareTapToPay(businessId: string, businessName: string): Promi
 async function doPrepare(businessId: string, businessName: string) {
   business = businessId;
   await start();
-  if (connectedFor === businessId && (await StripeTerminal.getConnectedReader()).reader) return;
-  if (connectedFor && connectedFor !== businessId) await StripeTerminal.disconnectReader();
+  // The phone can still be connected from before the app reloaded (e.g. after a live update), when
+  // connectedFor has been forgotten: reuse that connection rather than connecting twice.
+  const already = !!(await StripeTerminal.getConnectedReader().catch(() => ({ reader: null }))).reader;
+  if (already && (connectedFor === businessId || !connectedFor)) { connectedFor = businessId; return; }
+  if (already) await StripeTerminal.disconnectReader();
   const { locationId } = await stripeApi<{ locationId: string }>('terminal_location', businessId);
   const { readers } = await StripeTerminal.discoverReaders({ type: TerminalConnectTypes.TapToPay, locationId });
   if (!readers.length) throw new Error("This phone can't take Tap to Pay payments (it needs an iPhone XS or newer, or an Android phone with NFC).");
-  await StripeTerminal.connectReader({
-    reader: readers[0],
-    merchantDisplayName: businessName || 'Spannr',
-    autoReconnectOnUnexpectedDisconnect: true,
-  });
+  try {
+    await StripeTerminal.connectReader({
+      reader: readers[0],
+      merchantDisplayName: businessName || 'Spannr',
+      autoReconnectOnUnexpectedDisconnect: true,
+    });
+  } catch (e) {
+    if (!/already connected/i.test(String((e as Error)?.message ?? e))) throw e;
+  }
   emitProgress(null);
   connectedFor = businessId;
 }
