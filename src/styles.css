@@ -1054,3 +1054,5 @@ h2 .ico, h3 .ico { color: var(--primary); }
 .view-switch { margin: 0 0 12px; max-width: 360px; }
 .view-switch button.on.tech { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }
 .add-jump { margin: 0 0 8px; }
+.merge-row { display: block; width: 100%; text-align: left; margin: 6px 0; }
+.merge-customer { margin: 16px 0; }

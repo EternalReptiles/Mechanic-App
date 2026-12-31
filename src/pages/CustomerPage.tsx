@@ -14,6 +14,7 @@ import type { Customer, Vehicle } from '../types';
 import { fmtDay, mapsUrl, telUrl, vehicleLabel } from '../utils';
 import TextThread from '../messages/TextThread';
 import AddressInput from '../components/AddressInput';
+import MergeCustomer from '../customers/MergeCustomer';
 
 function VehicleEditor({ vehicle, onDone }: { vehicle: Vehicle; onDone: () => void }) {
   const [v, setV] = useState(vehicle);
@@ -159,6 +160,7 @@ export default function CustomerPage() {
         <Empty>No jobs yet.</Empty>
       )}
 
+      <MergeCustomer customer={c} onMerged={setC} />
       <p><Link to="/customers">← All customers</Link></p>
       <button className="btn danger block" onClick={remove}>Delete customer</button>
     </>
