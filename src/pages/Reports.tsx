@@ -114,8 +114,9 @@ export default function Reports() {
       const t = typeof v === 'number' ? v.toFixed(2) : v;
       return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
     };
-    const head = ['Invoice date', 'Paid date', 'Job #', 'Customer', 'Rego', 'Work', 'Ex GST', 'GST', 'Total', 'Status', 'Paid by', 'Source', 'Parts cost', 'Card fees', 'Profit', 'Income tax to put aside'];
-    const rows = [...r.paid]
+    const head = ['Invoice date', 'Paid date', 'Job #', 'Customer', 'Rego', 'Work', 'Ex GST', 'GST', 'Total', 'Status', 'Paid by', 'Parts cost', 'Card fees', 'Profit', 'Income tax to put aside'];
+    // Only jobs done in Spannr – jobs carried over from ServiceM8 etc. are already in the books.
+    const rows = r.paid.filter((j) => !j.imported)
       .sort((a, b) => (a.invoicedAt || a.paidAt).localeCompare(b.invoicedAt || b.paidAt))
       .map((j) => {
         const t = totals(j.lineItems, settings.gstRegistered);
@@ -123,12 +124,11 @@ export default function Reports() {
           day(j.invoicedAt || j.paidAt), day(j.status === 'paid' ? j.paidAt : ''), String(j.number), name(j.customerId),
           vehicles.find((v) => v.id === j.vehicleId)?.rego ?? '', j.title, t.subtotal, t.gst, t.total,
           j.status === 'paid' ? 'Paid' : 'Owing', j.status === 'paid' ? PAYMENT_LABEL[j.paymentMethod || 'other'] ?? 'Other' : '',
-          j.imported ?? 'Spannr',
-          ...(j.imported ? ['', '', '', ''] : (() => { const p = jobProfit(j, r.stockMap); return [p.partsCost, p.cardFees, p.profit, Math.max(0, p.profit) * (settings.taxSetAside ?? 25) / 100]; })()),
+          ...(() => { const p = jobProfit(j, r.stockMap); return [p.partsCost, p.cardFees, p.profit, Math.max(0, p.profit) * (settings.taxSetAside ?? 25) / 100]; })(),
         ];
       });
     const sum = (i: number) => rows.reduce((t, row) => t + (Number(row[i]) || 0), 0);
-    const lines = [head, ...rows, ['Total', '', '', '', '', `${rows.length} jobs`, sum(6), sum(7), sum(8), '', '', '', sum(12), sum(13)]]
+    const lines = [head, ...rows, ['Total', '', '', '', '', `${rows.length} jobs`, sum(6), sum(7), sum(8), '', '', sum(11), sum(12)]]
       .map((row) => row.map(cell).join(','));
     const csv = '\uFEFF' + lines.join('\r\n'); // BOM so Excel reads it as UTF-8
     const a = document.createElement('a');
@@ -154,7 +154,7 @@ export default function Reports() {
           <button className={basis === 'paid' ? 'on' : ''} onClick={() => setBasis('paid')}>Payment date</button>
           <button className={basis === 'invoiced' ? 'on' : ''} onClick={() => setBasis('invoiced')}>Invoice date</button>
         </div>
-        <button className="btn small" style={{ marginLeft: 'auto' }} onClick={download}><Ico n={Download} />Download ({LABEL[period].toLowerCase()})</button>
+        <button className="btn small" style={{ marginLeft: 'auto' }} onClick={download}><Ico n={Download} />Download Spannr jobs ({LABEL[period].toLowerCase()})</button>
       </div>
 
       <div className="stats report-stats">
