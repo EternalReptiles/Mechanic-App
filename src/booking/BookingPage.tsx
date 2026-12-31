@@ -160,7 +160,7 @@ export default function BookingPage() {
     );
 
   return (
-    <div className="book-page" style={{ ['--brand' as string]: color }}>
+    <div className="book-page" style={{ ['--brand' as string]: color, ['--brand-text' as string]: textOn(color) }}>
       <header className="book-head">
         {page.logo && <img src={page.logo} alt="" className="book-logo" />}
         <div>
@@ -282,4 +282,12 @@ export default function BookingPage() {
       <p className="book-foot small muted">Bookings by <a href="https://spannr.au" target="_blank" rel="noreferrer">Spannr</a></p>
     </div>
   );
+}
+
+/** Black or white text, whichever reads better on the business's brand colour. */
+function textOn(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.18 ? '#0b1020' : '#ffffff';
 }
