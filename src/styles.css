@@ -1053,3 +1053,4 @@ h2 .ico, h3 .ico { color: var(--primary); }
 .tech-mode .page-header::after { order: 3; }
 .view-switch { margin: 0 0 12px; max-width: 360px; }
 .view-switch button.on.tech { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }
+.add-jump { margin: 0 0 8px; }

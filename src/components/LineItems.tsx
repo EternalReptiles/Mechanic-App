@@ -65,6 +65,12 @@ export default function LineItems({
       <datalist id="repair-names">
         {repairNames.map((r) => <option key={r} value={r} />)}
       </datalist>
+      {items.length > 2 && (
+        <button className="btn ghost small add-jump" onClick={(e) =>
+          (e.currentTarget.closest('.line-items')?.querySelector('.add-lines') as HTMLElement | null)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
+          + Add items ↓
+        </button>
+      )}
       {items.map((i, idx) => (
         <div key={i.id} className="line-item">
           <div className="row">
