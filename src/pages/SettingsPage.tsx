@@ -299,7 +299,15 @@ function AppVersion() {
   const nice = (v: string) => (/^\d{14}/.test(v) ? `${v.slice(6, 8)}/${v.slice(4, 6)} ${v.slice(8, 10)}:${v.slice(10, 12)} UTC${v.slice(14)}` : v);
   return (
     <div className="small muted" style={{ textAlign: 'center', marginTop: 24 }}>
-      <div>Spannr version {nice(running || __BUILD_ID__)}</div>
+      <div>Spannr version {nice(running || __BUILD_ID__)}{isNative ? '' : ' · web version'}</div>
+      {!isNative && (
+        <button className="link small" disabled={busy} onClick={async () => {
+          setBusy(true);
+          // Fetch the newest version and reload into it.
+          try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch { /* offline */ }
+          window.location.reload();
+        }}>{busy ? 'Updating…' : 'Check for updates now'}</button>
+      )}
       {isNative && (
         <>
           {last && <div>Last update check {new Date(last.at).toLocaleString('en-AU')}: {last.result}</div>}
