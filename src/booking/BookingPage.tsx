@@ -185,9 +185,10 @@ export default function BookingPage() {
               {page.services.map((s) => (
                 <button type="button" key={s.id} className={`book-opt ${svcId === s.id ? 'on' : ''}`} onClick={() => { setSvcId(s.id); setDay(null); setSlot(null); }}>
                   <strong>{s.name}</strong>
+                  {/* A description that already says how long ("Takes 1–2 hours") replaces the booked length. */}
                   <span className="small muted">
-                    {s.durationMins >= 60 ? `${Math.round((s.durationMins / 60) * 10) / 10} hr` : `${s.durationMins} min`}
-                    {s.price ? ` · from $${s.price.toFixed(2)}` : ''}
+                    {saysLength(s.description) ? '' : s.durationMins >= 60 ? `${Math.round((s.durationMins / 60) * 10) / 10} hr` : `${s.durationMins} min`}
+                    {s.price ? `${saysLength(s.description) ? '' : ' · '}from $${s.price.toFixed(2)}` : ''}
                   </span>
                   {s.description && <span className="small">{s.description}</span>}
                 </button>
@@ -291,3 +292,5 @@ function textOn(hex: string): string {
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   return lum > 0.18 ? '#0b1020' : '#ffffff';
 }
+
+const saysLength = (d?: string) => !!d && /\d\s*(hours?|hrs?|mins?|minutes)\b/i.test(d);
