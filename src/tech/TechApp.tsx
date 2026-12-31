@@ -18,7 +18,7 @@ export default function TechApp() {
       <Route
         path="*"
         element={
-          <div className="shell">
+          <div className="shell tech-mode">
             {isTechPreview() && (
               <div className="preview-bar">
                 Technician preview <button className="link" onClick={exitTechPreview}>Exit</button>
@@ -36,7 +36,7 @@ export default function TechApp() {
             </main>
             <PushSetup />
             <nav className="bottom-nav">
-              <div className="side-brand"><SpannrSymbol size={22} color="#f59e0b" /> <span>Spannr</span></div>
+              <div className="side-brand"><SpannrSymbol size={22} color="#38bdf8" /> <span>Spannr</span> <span className="tech-tag">Technician</span></div>
               <NavLink to="/" end><span className="nav-icon"><ClipboardList size={22} /></span><span>My jobs</span></NavLink>
               <NavLink to="/account"><span className="nav-icon"><UserRound size={22} /></span><span>Account</span></NavLink>
             </nav>
