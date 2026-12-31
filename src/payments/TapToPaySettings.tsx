@@ -114,7 +114,10 @@ export default function TapToPaySettings() {
               {platform === 'ios' && support?.education && (
                 <button className="btn grow" disabled={busy} onClick={() => {
                   setErr('');
-                  showHowToTap().catch((e) => setErr((e as Error).message));
+                  showHowToTap().catch((e) => {
+                    // Leaving the app mid-guide isn't a problem worth showing.
+                    if (!/background/i.test(String((e as Error)?.message ?? e))) setErr(friendlyTapError(e));
+                  });
                 }}>How to Tap</button>
               )}
             </div>

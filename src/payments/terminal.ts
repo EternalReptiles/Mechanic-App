@@ -81,6 +81,7 @@ export function friendlyTapError(e: unknown): string {
   const msg = String((e as Error)?.message ?? e ?? '');
   if (/osVersionNotSupported|os version|update.*ios|ios.*(too old|not supported)/i.test(msg))
     return 'Tap to Pay on iPhone needs a newer version of iOS. Update your iPhone in Settings → General → Software Update, then try again.';
+  if (/background/i.test(msg)) return 'Tap to Pay stopped because Spannr was closed or another screen opened – nothing was charged. Keep Spannr open and try again.';
   if (isBusy(e)) return 'Tap to Pay was still getting ready – nothing was charged. Tap the button again.';
   if (/cancel/i.test(msg)) return 'Payment cancelled – nothing was charged.';
   if (/declin/i.test(msg)) return 'The card was declined – no money was taken. Ask the customer to try another card.';
