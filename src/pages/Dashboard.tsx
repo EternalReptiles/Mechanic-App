@@ -57,6 +57,8 @@ export default function Dashboard() {
   const active = jobs.filter((j) => j.status !== 'cancelled' && j.status !== 'paid');
   const todays = active.filter((j) => j.scheduledStart && dayKey(new Date(j.scheduledStart)) === today).sort(byStart);
   const tomorrows = active.filter((j) => j.scheduledStart && dayKey(new Date(j.scheduledStart)) === tomorrow).sort(byStart);
+  // When tomorrow's empty, show what's next instead of a blank.
+  const later = active.filter((j) => j.scheduledStart && dayKey(new Date(j.scheduledStart)) > tomorrow).sort(byStart).slice(0, 3);
 
   const invoiced = jobs.filter((j) => j.status === 'invoiced');
   const owing = invoiced.reduce((s, j) => s + totals(j.lineItems, settings.gstRegistered).total, 0);
@@ -213,6 +215,12 @@ export default function Dashboard() {
       <div>
       <h2>{workshopOnly ? 'Booked in tomorrow' : 'Tomorrow'}</h2>
       {tomorrows.length ? tomorrows.map(card) : <Empty>Nothing booked tomorrow.</Empty>}
+      {!tomorrows.length && later.length > 0 && (
+        <>
+          <h2>Coming up</h2>
+          {later.map(card)}
+        </>
+      )}
       </div>
       </div>
     </>

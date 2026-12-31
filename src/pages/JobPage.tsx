@@ -527,10 +527,6 @@ export default function JobPage() {
               });
             }}
           />
-          {job.status !== 'paid' && job.lineItems.length > 0 && (
-            <TapToPay job={job} customer={customer} businessName={settings.businessName}
-              onPaid={(paidAt) => update({ status: 'paid', paymentMethod: 'card', paidAt, invoicedAt: job.invoicedAt || paidAt })} />
-          )}
           <section className="card">
             <h2>Labour &amp; parts</h2>
             <PartsToAdd job={job} update={update} />
@@ -558,6 +554,10 @@ export default function JobPage() {
             <Link className="btn grow" to={`/jobs/${job.id}/quote`}><Ico n={FileText} />Quote</Link>
             <Link className="btn grow" to={`/jobs/${job.id}/invoice`}><Ico n={Receipt} />Invoice</Link>
           </div>
+          {!['paid', 'quote', 'cancelled'].includes(job.status) && job.lineItems.length > 0 && (
+            <TapToPay job={job} customer={customer} businessName={settings.businessName}
+              onPaid={(paidAt) => update({ status: 'paid', paymentMethod: 'card', paidAt, invoicedAt: job.invoicedAt || paidAt })} />
+          )}
           <JobCardPayment
             job={job}
             customer={customer}
