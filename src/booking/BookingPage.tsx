@@ -43,7 +43,7 @@ export default function BookingPage() {
   const [svcId, setSvcId] = useState('');
   const [day, setDay] = useState<number | null>(null); // UTC ms of local midnight
   const [slot, setSlot] = useState<number | null>(null);
-  const [form, setForm] = useState({ name: '', phone: '', email: '', rego: '', make: '', model: '', address: '', notes: '', website: '' });
+  const [form, setForm] = useState({ name: '', phone: '', email: '', rego: '', make: '', model: '', year: '', km: '', address: '', notes: '', website: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [done, setDone] = useState<{ when: string; service: string } | null>(null);
@@ -140,7 +140,12 @@ export default function BookingPage() {
     setBusy(true);
     const { data, error } = await supabase.rpc('public_create_booking', {
       p_slug: slug,
-      p: { ...form, serviceId: svc.id, start: new Date(slot).toISOString() },
+      p: {
+        ...form,
+        // Their rough kms go at the top of the job notes (it's a guess, not an odometer reading).
+        notes: [form.km.trim() && `Kms (approx): ${Number(form.km.replace(/\D/g, '')).toLocaleString('en-AU')}`, form.notes.trim()].filter(Boolean).join('\n'),
+        serviceId: svc.id, start: new Date(slot).toISOString(),
+      },
     });
     setBusy(false);
     if (error) {
@@ -266,11 +271,15 @@ export default function BookingPage() {
               )}
               {!mobile && page.workshopAddress && <p className="small muted">Workshop: {page.workshopAddress}</p>}
               <div className="row wrap" style={{ gap: 8 }}>
-                <label className="field" style={{ flex: 1, minWidth: 110 }}><span>Rego</span><input value={form.rego} onChange={(e) => setForm({ ...form, rego: e.target.value.toUpperCase() })} /></label>
+                <label className="field" style={{ flex: 1, minWidth: 110 }}><span>Rego *</span><input required value={form.rego} onChange={(e) => setForm({ ...form, rego: e.target.value.toUpperCase() })} autoCapitalize="characters" /></label>
                 <label className="field" style={{ flex: 1, minWidth: 110 }}><span>Make</span><input value={form.make} onChange={(e) => setForm({ ...form, make: e.target.value })} placeholder="e.g. Toyota" /></label>
-                <label className="field" style={{ flex: 1, minWidth: 110 }}><span>Model</span><input value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} placeholder="e.g. HiLux" /></label>
               </div>
-              <label className="field"><span>Anything we should know?</span><textarea rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="e.g. Squeaking when braking, service light on" /></label>
+              <div className="row wrap" style={{ gap: 8 }}>
+                <label className="field" style={{ flex: 2, minWidth: 130 }}><span>Model</span><input value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} placeholder="e.g. HiLux" /></label>
+                <label className="field" style={{ flex: 1, minWidth: 80 }}><span>Year</span><input inputMode="numeric" maxLength={4} value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value.replace(/\D/g, '') })} placeholder="e.g. 2018" /></label>
+              </div>
+              <label className="field"><span>Kms (roughly)</span><input inputMode="numeric" value={form.km} onChange={(e) => setForm({ ...form, km: e.target.value.replace(/[^\d,]/g, '') })} placeholder="e.g. 95,000" /></label>
+              <label className="field"><span>Comments or problems</span><textarea rows={4} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="e.g. noise when braking, warning light on, last service at 90,000 km" /></label>
               <input className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
               {err && <p className="error">{err}</p>}
               <button className="btn primary block big book-submit" disabled={busy}>
